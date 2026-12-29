@@ -1,0 +1,3 @@
+for d in /home/claude/p/z/*/; do n=p_$(basename $d); f=$(ls $d*/*texture.fbx); [ -f chk/mod/$n.0.raw ] || node --max-old-space-size=6500 conv.mjs "$f" chk/mod/$n 16000 2>&1 | grep -v ANTIAL
+b="${f%.fbx}"; [ -f chk/mod/$n.jpg ] || node -e "
+const s=require('sharp');s.cache(false);const b=process.argv[1],o=process.argv[2];(async()=>{await s(b+'.png',{limitInputPixels:false}).resize(1024,1024).removeAlpha().jpeg({quality:95}).toFile(o+'.jpg');await s(b+'_normal.png',{limitInputPixels:false}).resize(1024,1024).removeAlpha().png().toFile(o+'_n.png');for(const k of['metallic','roughness'])await s(b+'_'+k+'.png',{limitInputPixels:false}).resize(512,512).removeAlpha().greyscale().png().toFile(o+'_'+k[0]+'.png')})()" "$b" chk/mod/$n; done
