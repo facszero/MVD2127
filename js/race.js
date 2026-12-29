@@ -12,7 +12,6 @@ export const ITEMS = {
   turbo: { n: 'Turbo', d: 'Empujón de reactor' }, canitas: { n: 'Cañitas', d: 'Tres cohetes al frente' }, boleadoras: { n: 'Boleadoras', d: 'Buscan al de adelante' },
   garrafas: { n: 'Garrafas', d: 'Minas hacia atrás' }, escudo: { n: 'Escudo', d: 'Cinco segundos intocable' }, pampero: { n: 'Pampero', d: 'Ráfaga que frena a todos los de adelante' },
 };
-const LIM = HW - 1.5; // proyectiles y referencia; cada vehículo usa su propio límite según el ancho real
 const wrap = (x, L) => { x %= L; return x > L / 2 ? x - L : x < -L / 2 ? x + L : x; };
 
 // ángulo con que se ve el vehículo: rumbo más trompo (los largos se sacuden en vez de dar la vuelta entera)
@@ -20,10 +19,10 @@ export const rumbo = r => r.h + (r.giro > 0 ? (r.hl > 3.8 ? Math.sin(r.giro * 9)
 
 export class Race {
   constructor(track, world, { clase = 1, vueltas = 3, pilotos, modo = 'carrera', asist = false, semilla = 1 }) {
-    Object.assign(this, { track, C: CLASES[clase], vueltas, modo, asist, boost: world.boost, items: world.items, t: 0, cuenta: 3.6, ev: [], pr: [], r: rng(semilla) });
+    Object.assign(this, { track, C: CLASES[clase], vueltas, modo, asist, an: track.hw / HW, boost: world.boost, items: world.items, t: 0, cuenta: 3.6, ev: [], pr: [], r: rng(semilla) });
     this.apagados = new Map();
     this.R = pilotos.map((p, i) => {
-      const st = p.v.st; return { i, p, st, hl: p.v.L * ESCALA / 2, hw: p.v.W * ESCALA / 2, lim: HW - 0.35 - p.v.W * ESCALA / 2, yo: !!p.yo, dist: -(i * 9 + 9), d: (i % 2 ? 1 : -1) * 4.6, h: 0, a: 0, v: 0, steer: 0, brk: 0, vmax: this.C.v * (0.95 + 0.075 * st[0]), acc: this.C.v * (0.3 + 0.28 * st[1]), turn: 0.98 + 0.42 * st[2], dur: 0.7 + 0.75 * st[3], sh: 100, item: null, bT: 0, sT: 0, stun: 0, giro: 0, off: 0, lap: 1, lapT0: 0, laps: [], fin: 0, pos: i + 1, alt: 0, vAlt: 0, linea: (this.r() - 0.5) * 9, hab: this.C.ia + this.r() * 0.035, itT: 0, ch: 0 };
+      const st = p.v.st; return { i, p, st, hl: p.v.L * ESCALA / 2, hw: p.v.W * ESCALA / 2, lim: track.hw - 0.35 - p.v.W * ESCALA / 2, yo: !!p.yo, dist: -(i * 9 + 9), d: (i % 2 ? 1 : -1) * 4.6, h: 0, a: 0, v: 0, steer: 0, brk: 0, vmax: this.C.v * (0.95 + 0.075 * st[0]), acc: this.C.v * (0.3 + 0.28 * st[1]), turn: 0.98 + 0.42 * st[2], dur: 0.7 + 0.75 * st[3], sh: 100, item: null, bT: 0, sT: 0, stun: 0, giro: 0, off: 0, lap: 1, lapT0: 0, laps: [], fin: 0, pos: i + 1, alt: 0, vAlt: 0, linea: (this.r() - 0.5) * 9, hab: this.C.ia + this.r() * 0.035, itT: 0, ch: 0 };
     }); this.yo = this.R.find(r => r.yo); this.orden = [...this.R];
   }
   emit(k, r, x) { this.ev.push([k, r, x]); }
@@ -37,12 +36,12 @@ export class Race {
   }
   ia(r, dt) {
     const T = this.track, k0 = T.curv(r.dist + r.v * 0.12), k1 = T.curv(r.dist + r.v * 0.75), c = { gas: 1 };
-    let obj = clamp(r.linea * 0.6 + clamp(k1 * 700, -8, 8), -9.5, 9.5);
+    let obj = clamp(r.linea * 0.6 + clamp(k1 * 700, -8, 8), -9.5 * this.an, 9.5 * this.an);
     for (const [s, d] of this.boost) { const e = wrap(s - r.dist, T.L); if (e > 0 && e < 130 && r.hab > 0.93) obj = d; }
     if (!r.item) for (const [s, d] of this.items) { const e = wrap(s - r.dist, T.L); if (e > 0 && e < 70 && Math.abs(d - r.d) < 5) obj = d; }
     for (const q of this.pr) if (q.k === 'garrafa') { const e = wrap(q.s - r.dist, T.L); if (e > 0 && e < 60 && Math.abs(q.d - obj) < 3) obj += q.d > 0 ? -5 : 5; }
     for (const o of this.R) if (o !== r) { const e = o.dist - r.dist; const an = o.hw + r.hw + 0.9; if (e > 0 && e < 16 + o.hl + r.hl + Math.max(0, r.v - o.v) * 1.1 && o.v < r.v + 2 && Math.abs(o.d - obj) < an) { let l = r.d >= o.d ? 1 : -1; if (Math.abs(o.d + l * an) > r.lim) l = -l; obj = o.d + l * an; } }
-    const want = clamp(Math.atan2(clamp(obj, -10, 10) - r.d, Math.max(24, r.v * 0.55)), -0.4, 0.4), nec = k0 * r.v / r.turn;
+    const want = clamp(Math.atan2(clamp(obj, -10 * this.an, 10 * this.an) - r.d, Math.max(24, r.v * 0.55)), -0.4, 0.4), nec = k0 * r.v / r.turn;
     c.steer = clamp(nec + (want - r.a) * 2.6 + (want - r.h) * 1.4, -1, 1); if (Math.abs(nec) > 0.92) c.brk = Math.sign(nec); c.lev = Math.abs(nec) > 1.5 ? 0.6 : 1;
     // uso de ítems
     if (r.item && !r.fin) { r.itT -= dt; if (r.itT < 0) { const ad = this.orden[r.pos - 2], at = this.orden[r.pos], cerca = ad && ad.dist - r.dist < 160, i = r.item; if (r.sh < 35 && i !== 'escudo') c.absorber = 1; else if ((i === 'turbo' && Math.abs(k1) < 0.004) || (i === 'canitas' && cerca && Math.abs(ad.d - r.d) < 5) || ((i === 'boleadoras' || i === 'pampero') && cerca) || (i === 'garrafas' && at && r.dist - at.dist < 90) || i === 'escudo') c.usar = 1; } }
@@ -99,11 +98,12 @@ export class Race {
     const i = r.item; r.item = null; this.emit('usa', r, i);
     if (i === 'turbo') r.bT = 1.9; else if (i === 'escudo') r.sT = 5;
     else if (i === 'canitas') for (const q of [-1, 0, 1]) this.pr.push({ k: 'canita', o: r, s: r.dist + 5, d: r.d + q * 1.4, vd: q * 1.6 + Math.sin(r.a) * r.v * 0.5, v: r.v + 95, t: 2.2 });
-    else if (i === 'garrafas') for (let q = 0; q < 3; q++) this.pr.push({ k: 'garrafa', o: r, s: r.dist - 7 - q * 9, d: clamp(r.d + (this.r() - 0.5) * 8, -10, 10), v: 0, vd: 0, t: 16 });
+    else if (i === 'garrafas') for (let q = 0; q < 3; q++) this.pr.push({ k: 'garrafa', o: r, s: r.dist - 7 - q * 9, d: clamp(r.d + (this.r() - 0.5) * 8, -10 * this.an, 10 * this.an), v: 0, vd: 0, t: 16 });
     else if (i === 'boleadoras') { const o = this.orden.slice(0, r.pos - 1).reverse().find(x => !x.fin && x.dist - r.dist < 420); this.pr.push({ k: 'bola', o: r, tg: o, s: r.dist + 5, d: r.d, vd: 0, v: r.v + 70, t: 5 }); if (o?.yo) this.emit('alerta', o); }
     else if (i === 'pampero') { this.pr.push({ k: 'pampero', o: r, s: r.dist + 4, d: 0, vd: 0, v: 260, t: 2, hit: new Set() }); }
   }
   proyectiles(dt) {
+    const LIM = this.track.hw - 1.5;
     for (const q of this.pr) {
       q.t -= dt; q.s += q.v * dt; q.d += q.vd * dt; if (q.k === 'bola' && q.tg) { q.d += clamp((q.tg.d - q.d) * 5, -26, 26) * dt; } if (Math.abs(q.d) > LIM && q.k !== 'garrafa') { q.vd *= -1; q.d = clamp(q.d, -LIM, LIM); }
       for (const r of this.R) { if (r.off > 0 || (r === q.o && (q.k !== 'garrafa' || q.t > 15))) continue; const e = q.k === 'garrafa' ? wrap(q.s - r.dist, this.track.L) : q.s - r.dist; const al = Math.max(1.4 + r.hl, q.v * dt + r.hl); if (q.k === 'pampero') { if (Math.abs(e) < al && !q.hit.has(r)) { q.hit.add(r); if (r.sT > 0) this.emit('bloquea', r); else { r.freno = 1.6; r.bT = 0; r.a += (this.r() - 0.5) * 0.5; this.emit('viento', r, q.o); } } } else if (Math.abs(e) < al && Math.abs(q.d - r.d) < 1.3 + r.hw) { this.golpe(r, q.k === 'garrafa' ? 24 : q.k === 'bola' ? 28 : 17, q.o); this.emit('boom', r, q); q.t = 0; break; } }

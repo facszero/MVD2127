@@ -1,6 +1,7 @@
 // Los ocho circuitos. x = este, z = sur, y = altura (m). Trazados propios inspirados en cada barrio.
 // suelo(x,z) -> [altura, zona]  zonas: ciudad | parque | arena | plaza
 import { smooth, clamp } from './tex.js';
+import { RUTA, GIRO, suelo, celdas } from './centro.js';
 
 const orilla = d => clamp(d * 0.13, -9, 3.2);          // d = metros tierra adentro
 
@@ -17,15 +18,13 @@ export const CIRCUITOS = [
     altura: (x, z, r) => (x > 380 ? 26 + r * 44 : 10 + r * r * 34), estilo: 'antiguo',
     lm: [['ciudadela', 430, 0, Math.PI / 2, 1], ['salvo', 625, -80, 0, 1.25], ['solis', 330, 95, 0, 1.15], ['torreEjecutiva', 560, 160, 0, 1], ['mercadoPuerto', -330, -90, 0, 1.4], ['gruas', -120, -330, 0, 1], ['gruas', 170, -270, 0, 1], ['barco', -330, -540, 0.1, 1], ['barco', 200, -560, 3.1, 0.8], ['antel', 560, -760, 0, 1], ['artigas', 505, 62, -1.57, 1]],
   },
-  {
+  { // ciudad real: maqueta de Fernando Cañete, ver js/ciudad.js y herramientas/centro/
     id: 'centro', nombre: 'Centro', lema: '18 de Julio a 500 km/h', colA: '#ffc83d', colB: '#ff3d6e', dif: 3,
-    hitos: ['Palacio Salvo', 'Monumento a Artigas', 'Intendencia', 'Palacio Legislativo', 'Torre de las Telecomunicaciones'],
-    amb: { ...NOCHE, cielo: ['#1a1048', '#66277f', '#ff6a8a'], nubes: '#b0559a', cub: 0.45, niebla: ['#7a3a78', 0.0009] },
-    p: [[-420, 12, 0], [-150, 12, 0], [150, 14, 0], [420, 18, -20], [600, 26, -140], [610, 34, -330], [440, 30, -440], [230, 22, -410], [60, 18, -480], [-110, 22, -620], [-330, 30, -640], [-460, 36, -500], [-430, 30, -320], [-540, 22, -210], [-710, 16, -210], [-790, 14, -80], [-690, 12, 10]],
-    tunel: [0.3, 0.36],
-    suelo(x, z) { const b = Math.hypot(x + 900, z + 900); return [orilla(b - 330), Math.hypot(x + 520, z - 70) < 60 ? 'plaza' : 'ciudad']; },
-    altura: (x, z, r) => 24 + r * 46, estilo: 'mixto',
-    lm: [['salvo', -625, -100, 0, 1.15], ['artigas', -500, 62, 1.57, 1.3], ['torreEjecutiva', -620, 110, 0, 1], ['intendencia', 170, -95, 0, 1.1], ['columnaPaz', -60, 50, 0, 1.2], ['legislativo', 150, -620, 0, 1.15], ['antel', -620, -640, 0, 1.1]],
+    hitos: ['Palacio Salvo', 'Plaza Independencia', 'Avenida del Libertador', 'Intendencia', 'Columna de la Paz'],
+    amb: { ...NOCHE, cielo: ['#120d3a', '#4a2170', '#e0597f'], nubes: '#8d4a92', cub: 0.45, niebla: ['#4d2a62', 0.00055] },
+    real: 'centro', exacto: true, hw: 10.5, trafico: 150, p: RUTA, celdas, giro: GIRO,
+    suelo: (x, z) => [suelo(x, z), 'ciudad'], altura: () => 20, estilo: 'mixto',
+    lm: [['salvo', -555, 390, 0, 0.8], ['artigas', -708, 374, 1.57, 1.2], ['torreEjecutiva', -754, 484, 3.14, 1], ['intendencia', 916, 413, 3.14, 1.1], ['columnaPaz', 286, 295, 0, 1.1]],
   },
   {
     id: 'tres-cruces', nombre: 'Tres Cruces', lema: 'Por adentro del Estadio Centenario', colA: '#ff8a3d', colB: '#4de0ff', dif: 2,

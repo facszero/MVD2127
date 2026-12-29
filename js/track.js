@@ -2,24 +2,26 @@
 import * as THREE from 'three';
 import { clamp } from './tex.js';
 
-export const HW = 13;                    // semiancho útil
+export const HW = 13;                    // semiancho útil de fábrica; cada circuito puede traer el suyo (def.hw)
 const V = () => new THREE.Vector3();
 const PASO = 3;
 
 export class Track {
   constructor(def) {
-    this.def = def;
-    const pts = def.p.map(([x, y, z]) => new THREE.Vector3(x, Math.max(y, Math.max(...[[0, 0], [22, 0], [-22, 0], [0, 22], [0, -22]].map(([a, b]) => def.suelo(x + a, z + b)[0])) + 8), z));
-    const c = new THREE.CatmullRomCurve3(pts, true, 'centripetal'); c.arcLengthDivisions = 2400;
+    this.def = def; this.hw = def.hw ?? HW; const ex = def.exacto; // exacto: puntos ya medidos, sin correcciones de altura
+    const pts = def.p.map(([x, y, z]) => ex ? new THREE.Vector3(x, y, z) : new THREE.Vector3(x, Math.max(y, Math.max(...[[0, 0], [22, 0], [-22, 0], [0, 22], [0, -22]].map(([a, b]) => def.suelo(x + a, z + b)[0])) + 8), z));
+    const c = new THREE.CatmullRomCurve3(pts, true, 'centripetal'); c.arcLengthDivisions = Math.max(2400, pts.length * 16);
     const L = c.getLength(), n = this.n = Math.round(L / PASO); this.L = L; this.st = L / n;
     let raw = c.getSpacedPoints(n).slice(0, n);
-    const sh = Math.round(120 / this.st); raw = raw.slice(sh).concat(raw.slice(0, sh));
+    const sh = ex ? 0 : Math.round(120 / this.st); raw = raw.slice(sh).concat(raw.slice(0, sh));
     const at = (a, i) => a[((i % n) + n) % n];
+    if (!ex) {
     // evita que el terreno muerda la pista, después suaviza alturas
     let ys = raw.map(p => Math.max(p.y, Math.max(def.suelo(p.x, p.z)[0], def.suelo(p.x + 18, p.z)[0], def.suelo(p.x - 18, p.z)[0], def.suelo(p.x, p.z + 18)[0], def.suelo(p.x, p.z - 18)[0]) + 5));
     for (let k = 0; k < 8; k++) ys = ys.map((_, i) => (at(ys, i - 3) + at(ys, i - 1) + ys[i] * 2 + at(ys, i + 1) + at(ys, i + 3)) / 6);
     const ol = def.ola ?? 5, q1 = Math.round(L / 430), q2 = Math.round(L / 190);
     raw.forEach((p, i) => { const a = i / n * 6.28318; p.y = ys[i] + ol * (1 - Math.cos(a * q1)) + ol * 0.32 * Math.sin(a * q2 + 1); });
+    }
     this.p = raw; this.t = raw.map((_, i) => V().subVectors(at(raw, i + 1), at(raw, i - 1)).normalize());
     const Y = new THREE.Vector3(0, 1, 0), R0 = this.t.map(t => V().crossVectors(t, Y).normalize());
     let k = this.t.map((_, i) => V().subVectors(at(this.t, i + 1), at(this.t, i - 1)).dot(R0[i]) / (2 * this.st));

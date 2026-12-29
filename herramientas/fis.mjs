@@ -1,0 +1,5 @@
+import {pathToFileURL} from 'url';
+const B='/home/claude/mvd/js/';globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({addColorStop(){},data:[]})}),style:{}})};
+const {Race}=await import(B+'race.js'),{Track}=await import(B+'track.js'),{CIRCUITOS}=await import(B+'circuits.js'),{FLOTA}=await import(B+'vehicles.js');
+for(const c of[0,1,2,7])for(const cl of[0,1,2]){const T=new Track(CIRCUITOS[c]);const R=new Race(T,{boost:[],items:[]},{clase:cl,vueltas:3,pilotos:FLOTA.slice(0,8).map(v=>({v})),semilla:3});let mu=0,al=0,n=0,vmin=1e9,ms={};while(R.R.some(x=>!x.fin)&&n<120*400){R.step(1/120);n++;for(const e of R.ev)if(e[0]==='muro'){mu++;const k=Math.round((e[1].dist%T.L)/100);ms[k]=(ms[k]||0)+1}R.ev.length=0;for(const r of R.R)al=Math.max(al,r.alt);if(R.t>10)for(const r of R.R)vmin=Math.min(vmin,r.off>0?1e9:r.v)}
+console.log(CIRCUITOS[c].id,cl,'L',T.L.toFixed(0),'muros',mu,'alt',al.toFixed(1),'vmin',vmin.toFixed(0),'vueltas',R.R[0].laps.map(x=>x.toFixed(1)).join(' '),'kmax',Math.max(...T.k.map(Math.abs)).toFixed(4),c==1?JSON.stringify(ms):'')}

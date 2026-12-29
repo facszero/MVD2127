@@ -7,6 +7,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { CIRCUITOS } from './circuits.js';
 import { FLOTA, ESCALA, cargar, cargarPersona, crearVehiculo, pulso, tinte, tintar, deFabrica, claro } from './vehicles.js';
 import { buildWorld } from './world.js';
+import { prepararCiudad } from './ciudad.js';
 import { rumbo, Race, CLASES, ITEMS } from './race.js';
 import { audio } from './audio.js';
 import { crearGaraje } from './garaje.js';
@@ -72,7 +73,7 @@ class Nave {
 /* ---------- Escena de carrera ---------- */
 let W, race, naves, chis, pyM, estado = 'carga', T0 = 0, clk = 0, sac = 0, dolor = 0, fovK = 0, cu = new V3(0, 1, 0), atr = { t: 0, i: 0, m: 0 }, mundoId = null;
 const espera = () => new Promise(r => (document.hidden || test ? setTimeout(r, 10) : requestAnimationFrame(() => setTimeout(r, 30))));
-async function cargarMundo(i) { const id = CIRCUITOS[i].id + op.cal; if (mundoId === id && W) return; if (W) W.dispose(); W = null; await espera(); W = buildWorld(CIRCUITOS[i], rn, Q()); mundoId = id; }
+async function cargarMundo(i) { const id = CIRCUITOS[i].id + op.cal; if (mundoId === id && W) return; await prepararCiudad(CIRCUITOS[i]); if (W) W.dispose(); W = null; await espera(); W = buildWorld(CIRCUITOS[i], rn, Q()); mundoId = id; }
 function limpiar() { if (naves) for (const n of naves) { W?.scene.remove(n.g, n.so, n.lu); n.es.forEach(e => { W?.scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); }); n.bub.geometry.dispose(); n.bub.material.dispose(); n.so.material.dispose(); n.lu.material.dispose(); } if (chis) { W?.scene.remove(chis.m); chis.m.geometry.dispose(); } if (pyM) for (const m of pyM.values()) W?.scene.remove(m); naves = null; }
 function montar(cfg) { limpiar(); race = new Race(W.track, W, cfg); naves = race.R.map(r => new Nave(W.scene, r, r.yo)); chis = new Chispas(W.scene); pyM = new Map(); rp.scene = W.scene; fin.uniforms.expo.value = W.def.amb.expo; if (bloom) { bloom.strength = 0.22 + W.noche * 0.36; bloom.threshold = 1.15; } clk = 0; sac = dolor = fovK = 0; T0 = 0; }
 const demo = ['taxi', 'omnibus', 'r5', 'vespa'].map(i => ({ v: FLOTA.find(f => f.id === i) }));
@@ -127,7 +128,7 @@ function eventos() {
     const n = r && naves[r.i], yo = r?.yo, cerca = r && race.yo && Math.abs(r.dist - race.yo.dist) < 130, vel = n?.f ? n.f.clone().multiplyScalar(r.v * 0.55) : new V3();
     if (k === 'cuenta') { if (estado === 'carrera') { if (x > 0) { cartel(String(x), 850, 'gde'); audio.fx('cuenta'); } else { cartel('¡Dale!', 1000, 'gde'); audio.fx('ya'); } } }
     else if (k === 'largada') { cartel('Largada turbo', 1200); audio.fx('boost'); } else if (k === 'pad' && yo) { audio.fx('boost'); fovK = 1; }
-    else if (k === 'muro') { if (cerca || yo) { const p = new V3(); race.track.pos(r.dist, Math.sign(x) * 13, 1.3, p); chis.emit(p, yo ? 16 : 6, vel, '#ffc26a', 9); } if (yo) { sac = Math.max(sac, 0.25 + Math.abs(x) * 1.4); dolor = 0.5; if (Math.abs(x) > 0.05) audio.fx('muro'); if (navigator.vibrate) try { navigator.vibrate(25); } catch {} } }
+    else if (k === 'muro') { if (cerca || yo) { const p = new V3(); race.track.pos(r.dist, Math.sign(x) * race.track.hw, 1.3, p); chis.emit(p, yo ? 16 : 6, vel, '#ffc26a', 9); } if (yo) { sac = Math.max(sac, 0.25 + Math.abs(x) * 1.4); dolor = 0.5; if (Math.abs(x) > 0.05) audio.fx('muro'); if (navigator.vibrate) try { navigator.vibrate(25); } catch {} } }
     else if (k === 'toque' && (yo || cerca)) { chis.emit(n.P, 6, vel, '#ffe6b0', 7); if (yo) { audio.fx('toque'); sac = Math.max(sac, 0.12); } }
     else if (k === 'item' && yo) { audio.fx('item'); } else if (k === 'absorbe' && yo) { audio.fx('escudo'); cartel('Escudo +22', 900); }
     else if (k === 'usa') { if (yo || cerca) audio.fx({ turbo: 'boost', escudo: 'escudo', pampero: 'viento' }[x] || 'tiro'); if (yo) { cartel(ITEMS[x].n, 900); if (x === 'turbo') fovK = 1; } }
@@ -155,7 +156,7 @@ function camCarrera(dt) {
   T.frame(y.dist + 2, F); cu.lerp(F.u, Math.min(1, dt * 8)).normalize(); if (sac > 0) { sac = Math.max(0, sac - dt * 1.9); const m = sac * sac * 0.55; a1.x += (Math.random() - 0.5) * m; a1.y += (Math.random() - 0.5) * m; a1.z += (Math.random() - 0.5) * m; }
   cam.position.copy(a1); cam.up.copy(cu).addScaledVector(F.r, y.steer * 0.05); cam.lookAt(a2); const fov = (v ? 84 : 66) + Math.min(1.35, vq) * (v ? 12 : 21) + fovK * 9; cam.fov = lerp(cam.fov, fov, Math.min(1, dt * 6)); cam.updateProjectionMatrix(); vc.copy(F.t).multiplyScalar(y.v); fin.uniforms.vel.value = clamp(vq - 0.35, 0, 1) * 0.75 + fovK * 0.55;
 }
-function camDemo(dt) { atr.t += dt; if (atr.t > 7) { atr.t = 0; atr.m = (atr.m + 1) % 4; atr.i = (Math.random() * Math.min(4, race.R.length)) | 0; } const r = race.orden[atr.i] || race.R[0], T = race.track, q = atr.t / 7; const [ds, d, h, l] = [[-15 + q * 5, -r.d * 0.3, 5.5, 14], [13 - q * 4, r.d + 5 - q * 2, 1.9, -6], [-7, r.d + 7.5 - q * 13, 2.6 + q * 2, 9], [-32 + q * 12, 9 - q * 16, 13, 10]][atr.m]; T.pos(r.dist + ds, clamp(d, -12, 12), h, cam.position); T.pos(r.dist + l, r.d * 0.6, 1.4, a2); T.frame(r.dist, F); cam.up.copy(F.u); cam.lookAt(a2); cam.fov = innerHeight > innerWidth ? 82 : 62; cam.updateProjectionMatrix(); vc.copy(F.t).multiplyScalar(r.v); fin.uniforms.vel.value = 0.3; }
+function camDemo(dt) { atr.t += dt; if (atr.t > 7) { atr.t = 0; atr.m = (atr.m + 1) % 4; atr.i = (Math.random() * Math.min(4, race.R.length)) | 0; } const r = race.orden[atr.i] || race.R[0], T = race.track, q = atr.t / 7; const [ds, d, h, l] = [[-15 + q * 5, -r.d * 0.3, 5.5, 14], [13 - q * 4, r.d + 5 - q * 2, 1.9, -6], [-7, r.d + 7.5 - q * 13, 2.6 + q * 2, 9], [-32 + q * 12, 9 - q * 16, 13, 10]][atr.m]; T.pos(r.dist + ds, clamp(d, 1 - T.hw, T.hw - 1), h, cam.position); T.pos(r.dist + l, r.d * 0.6, 1.4, a2); T.frame(r.dist, F); cam.up.copy(F.u); cam.lookAt(a2); cam.fov = innerHeight > innerWidth ? 82 : 62; cam.updateProjectionMatrix(); vc.copy(F.t).multiplyScalar(r.v); fin.uniforms.vel.value = 0.3; }
 
 /* ---------- Garaje ---------- */
 let gar; const garaje = () => (gar ||= crearGaraje(rn));

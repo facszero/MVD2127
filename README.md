@@ -33,12 +33,17 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 | `js/vehicles.js` | Flota, materiales, luces y personajes |
 | `js/garaje.js`, `js/holo.js`, `js/ui.js`, `css/ui.css` | Garaje, maqueta de los barrios e interfaz |
 | `js/audio.js` | Sonido sintetizado |
+| `js/ciudad.js`, `js/centro.js`, `mapa/` | Centro real: ciudad modelada por Fernando Cañete a partir de datos LiDAR, trazado y capa 2127 |
 | `mod/` | Vehículos: versión completa y liviana (`_1`) |
 | `per/` | Personajes |
 | `img/` | Miniaturas y planos |
 | `herramientas/` | Scripts de conversión de los FBX y de control. Tienen rutas fijas del entorno donde se usaron, así que hay que adaptarlas |
 
 Los FBX originales no están incluidos por su tamaño.
+
+## Fuentes del circuito Centro
+
+La maqueta usa datos de la Intendencia de Montevideo (LiDAR 2024, cartografía e información patrimonial) y de la Infraestructura de Datos Espaciales de Uruguay. Contiene además datos de © OpenStreetMap contributors, disponibles bajo la licencia [ODbL 1.0](https://www.openstreetmap.org/copyright). Es un trabajo derivado, sin aval de esas instituciones. Las torres, terminales y carteles de 2127 son ficticios.
 
 ## Marcas y nombres
 

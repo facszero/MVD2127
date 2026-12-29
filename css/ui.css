@@ -132,3 +132,5 @@ body:has(#tactil:not([hidden])) #tab{right:auto;left:14px;bottom:calc(106px + va
 #carga .lg{font-size:11vw}#cgn{font-size:42px}#cgm svg{height:170px}
 #hiz{left:14px;top:12px}.ch3{display:none}#hci{margin:0 0 6px;font-size:12px;max-width:150px;line-height:1.15}#hmap{width:124px;height:114px}#hpos{right:14px;top:14px;width:146px;padding:6px 14px}.l1 b{font-size:36px}.l2 b{font-size:21px}#hpos .l3{font-size:23px}#hpos small{font-size:13px}#cartel{font-size:24px}#cartel.gde{font-size:62px}#cartel.chi{font-size:16px;width:92vw;padding:8px 20px}
 #it{bottom:20px;left:16px}#tab{--u:.4px;right:16px}body:has(#tactil:not([hidden])) #tab{right:auto;left:6px;bottom:calc(122px + var(--pb));--u:.31px;width:192px;height:130px}#bI{right:calc(114px + var(--pr))}#bF{right:calc(120px + var(--pr));bottom:calc(196px + var(--pb));width:62px!important;height:50px!important}#bU{bottom:calc(104px + var(--pb))}#riel{width:146px;left:calc(12px + var(--pl))}#bP{left:calc(50% - 28px)}#bC{left:calc(50% - 28px);top:calc(62px + var(--pt))}}
+
+#fue{margin-top:.7em;font-size:12px;line-height:1.35;opacity:.7}
