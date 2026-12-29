@@ -22,6 +22,7 @@ En `futuro.js` hay tres cambios respecto del visor: los carteles en bandera sube
 `js/calle/` contiene los módulos del visor casi sin cambios (metros reales); `calle.js` los monta en un grupo a escala 1,3 con una cámara equivalente. Cambios: el tránsito frena detrás del jugador (`transito.js`), los peatones lo rodean (`ciudad.js`), las nubes se orientan sin `lookAt` (`atmosfera.js`) y las imágenes de los GLB se leen con `<img>` (`reparto.js`).
 
 - `modelos.mjs entrada salida`: aligera los 18 GLB (33 a 19 MB). Dependencias: `@gltf-transform/core|functions|extensions sharp`.
-- `calle/datos.json`: muros, suelo, eje y cajas de la capa 2127 (`bloques.json` sale de `futuro.py`). `calle/terreno.glb` es `centro_terreno_calles.glb`.
+- `calle/datos.json`: muros, suelo, eje y cajas de la capa 2127 (`bloques.json` sale de `futuro.py`). `calle/terreno.json` es `centro_terreno_calles.glb`.
+- Los GLB se guardan en base64 dentro de `.json` (`{"b": ...}`): el artefacto entrega los `.glb` como descarga y no los da en links públicos.
 - `pack.py` guarda aparte (zonas 11 a 13) los árboles y toldos que la pista quita, para mostrarlos en manejo libre.
 - `../lib.sh` abre el modo libre y captura; `../e2l.py` lo prueba con clics.

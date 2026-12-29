@@ -75,7 +75,7 @@ export function cast(root,d,floor,redraw,mobile,cpu,notify){
   while(waiting.length&&running<2){
    const name=waiting.shift()
    running++
-   loader.loadAsync('calle/modelos/'+name+'.glb').then(gltf=>{
+   fetch('calle/modelos/'+name+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>loader.parseAsync(Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer,'')).then(gltf=>{
     const levels=gltf.scenes.map(scene=>{
      const m=scene.children.find(o=>o.isMesh),g=m.geometry,mat=m.material
      g.computeBoundingSphere()

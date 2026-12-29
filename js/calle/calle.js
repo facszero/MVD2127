@@ -16,7 +16,7 @@ export const aJuego = (x, y, z, o = new THREE.Vector3()) => o.set((x - OX) * E, 
 const F = THREE.MathUtils.clamp, L = THREE.MathUtils.lerp;
 let D = null, T = null;
 const pedir = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
-export async function prepararCalle(libre) { D ||= await pedir('calle/datos.json', r => r.json()); if (libre) T ||= await pedir('calle/terreno.glb', r => r.arrayBuffer()); }
+export async function prepararCalle(libre) { D ||= await pedir('calle/datos.json', r => r.json()); if (libre) T ||= await pedir('calle/terreno.json', async r => Uint8Array.from(atob((await r.json()).b), c => c.charCodeAt(0)).buffer); }
 
 export function suelo(x, z) { // altura del terreno, con la cubierta de Plaza Independencia
   const a = (x - 0.079 * z) / 1.003116, b = (-z - 0.079 * x) / 1.003116, qx = Math.max(Math.abs(a + 96) - 70, 0), qz = Math.max(Math.abs(b - 0.4) - 29, 0), u = F((x + 360) / 4, 0, 419.99), v = F((z + 360) / 4, 0, 159.99), i = Math.floor(u) + 421 * Math.floor(v), A = D.floor;
