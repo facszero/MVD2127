@@ -1,0 +1,45 @@
+# Montevideo 2127
+
+Juego de carreras antigravedad para navegador, ambientado en una ucronía cyberpunk de Montevideo con vehículos retro voladores.
+
+Creado por Fernando Cañete.
+
+## Qué trae
+
+- 8 circuitos: Ciudad Vieja, Centro, Tres Cruces, Prado, Parque Rodó, Pocitos, Carrasco y Cerro.
+- 16 vehículos con su plano, sus atributos y, en casi todos, su personaje.
+- Carrera rápida, campeonato y contrarreloj, en tres velocidades: Paseo, Expreso y Pampero.
+- Color de estela y de luz de levitación a elección, guardado por vehículo.
+- Teclado, gamepad y pantalla táctil.
+
+## Cómo ejecutarlo
+
+No necesita compilación. Hay que servir la carpeta por HTTP, porque el navegador no carga los módulos si se abre `index.html` con doble clic:
+
+```
+python -m http.server 8000
+```
+
+Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, porque Three.js 0.180 y las tipografías se cargan desde un CDN.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `js/main.js` | Render, cámara, menús, tablero y bucle principal |
+| `js/race.js` | Física, choques, rivales e ítems |
+| `js/track.js`, `js/circuits.js` | Trazado y definición de los circuitos |
+| `js/world.js`, `js/landmarks.js`, `js/kit.js`, `js/tex.js` | Ciudad, edificios reconocibles y texturas |
+| `js/vehicles.js` | Flota, materiales, luces y personajes |
+| `js/garaje.js`, `js/holo.js`, `js/ui.js`, `css/ui.css` | Garaje, maqueta de los barrios e interfaz |
+| `js/audio.js` | Sonido sintetizado |
+| `mod/` | Vehículos: versión completa y liviana (`_1`) |
+| `per/` | Personajes |
+| `img/` | Miniaturas y planos |
+| `herramientas/` | Scripts de conversión de los FBX y de control. Tienen rutas fijas del entorno donde se usaron, así que hay que adaptarlas |
+
+Los FBX originales no están incluidos por su tamaño.
+
+## Marcas y nombres
+
+Algunas texturas muestran marcas reales. Pertenecen a sus titulares, que no tienen relación con este proyecto.

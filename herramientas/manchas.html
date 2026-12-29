@@ -1,0 +1,7 @@
+<!DOCTYPE html><base href="/"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script><body style="margin:0"><script type="module">
+import * as THREE from 'three';import {FLOTA,cargar} from '/js/vehicles.js';
+const N=360,r=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setSize(N,N);const s=new THREE.Scene();s.background=new THREE.Color('#000');
+// verde: cara de frente; rojo: cara dada vuelta que queda a la vista (con FrontSide sería un hueco)
+const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying vec3 n;void main(){n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 n;void main(){float l=.35+.65*abs(dot(normalize(n),normalize(vec3(.4,.8,.5))));gl_FragColor=gl_FrontFacing?vec4(0.,l*.6,0.,1.):vec4(1.,0.,0.,1.);}'});
+const bm=new Map();window.ver=async(id,alta)=>{const d=await cargar(id,alta),m=new THREE.Mesh(d.g,new THREE.MeshBasicMaterial({map:d.m.map}));m.scale.set(...d.J.ext);s.add(m);const L=d.J.ext,out=[];for(const v of [[.001,1,0],[1,.35,0],[-1,.35,0],[.0,.5,-1]]){const B=new THREE.Box3().setFromObject(m),C=B.getCenter(new THREE.Vector3()),R=Math.max(...B.getSize(new THREE.Vector3()).toArray())*.53,c=new THREE.OrthographicCamera(-R,R,R,-R,.1,100);c.position.copy(C).add(new THREE.Vector3(...v).normalize().multiplyScalar(40));c.lookAt(C);r.render(s,c);out.push(r.domElement.toDataURL('image/png'))}s.remove(m);return out};
+window.ids=FLOTA.map(f=>f.id);document.title='ok';</script>

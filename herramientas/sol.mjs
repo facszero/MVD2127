@@ -1,0 +1,10 @@
+// mide solapes reales (rectángulos girados) en carreras simuladas; uso: node sol.mjs rutaRace
+import {pathToFileURL} from 'url';
+globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>({addColorStop(){},data:[]})}),style:{}})};
+const B='/home/claude/mvd/js/';const {Race}=await import(pathToFileURL(process.argv[2]).href);const {Track}=await import(B+'track.js');const {CIRCUITOS}=await import(B+'circuits.js');const {FLOTA}=await import(B+'vehicles.js');
+const {rng}=await import(B+'tex.js');const pads=T=>{const boost=[],items=[];for(let i=1;i<9;i++)boost.push([T.L*i/9,(i%3-1)*6]);for(let i=1;i<7;i++)for(const d of[-6,0,6])items.push([T.L*(i-.5)/7,d]);return{boost,items}};
+const W=a=>{const h=a.h;return h};let tot=0,sol=0,max=0,ch=0,sal=0,mu=0;const tm=[];
+for(let c=0;c<8;c++)for(let s=0;s<3;s++){const T=new Track(CIRCUITOS[c]),r=rng(c*9+s+3),f=[...FLOTA].sort(()=>r()-.5);const big=['omnibus','cruiser','lechero'];f.sort((a,b)=>big.includes(b.id)-big.includes(a.id));
+ const R=new Race(T,pads(T),{clase:s,vueltas:3,pilotos:f.slice(0,8).map(v=>({v})),semilla:s+1});let n=0;while(R.R.some(x=>!x.fin)&&n<120*500){const an=R.R.map(x=>x.d);R.step(1/120);n++;for(const e of R.ev){if(e[0]==='toque')ch++;if(e[0]==='muro')mu++}R.ev.length=0;R.R.forEach((x,i)=>{x.giro=Math.max(0,x.giro-1.15/120);if(Math.abs(x.d-an[i])>.75&&x.off<=0&&x.sT<=1.95)sal++});
+  if(n%6)continue;let hit=0;for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const a=R.R[i],b=R.R[j];if(a.off>0||b.off>0)continue;let e=(a.dist-b.dist)%T.L;if(e>T.L/2)e-=T.L;if(e<-T.L/2)e+=T.L;const g=a.d-b.d;if(Math.abs(e)>16)continue;e*=1-T.curv(a.dist)*(a.d+b.d)/2;let m=9;for(const h of[a.h,a.h+Math.PI/2,b.h,b.h+Math.PI/2]){const u=Math.cos(h),v=Math.sin(h),p=q=>q.hl*Math.abs(u*Math.cos(q.h)+v*Math.sin(q.h))+q.hw*Math.abs(-u*Math.sin(q.h)+v*Math.cos(q.h));m=Math.min(m,p(a)+p(b)-Math.abs(e*u+g*v))}if(m>.15){hit++;max=Math.max(max,m)}}tot++;if(hit)sol++}tm.push(+(R.t).toFixed(0))}
+console.log({pctCuadrosConSolape:+(100*sol/tot).toFixed(2),maxMetros:+max.toFixed(2),toques:ch,saltosLaterales:sal,muros:mu,tiempos:tm.join(' ')});

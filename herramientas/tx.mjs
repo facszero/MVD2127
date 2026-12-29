@@ -1,0 +1,2 @@
+import s from 'sharp';s.cache(false);const [,,b,o,R]=process.argv,r=+R;const f=k=>s(b+k+'.png',{limitInputPixels:false});
+await f('').resize(r,r).removeAlpha().jpeg({quality:95}).toFile(o+'.jpg');await f('_normal').resize(1024,1024).removeAlpha().png().toFile(o+'_n.png');for(const k of['metallic','roughness'])await f('_'+k).resize(r/2,r/2).removeAlpha().greyscale().png().toFile(o+'_'+k[0]+'.png');try{await f('_emission').resize(1024,1024).removeAlpha().png().toFile(o+'_ex.png')}catch{}

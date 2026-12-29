@@ -1,0 +1,2 @@
+import {register} from 'node:module';register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){if(s==='three')return{url:'file:///home/claude/t/node_modules/three/build/three.module.js',shortCircuit:true};if(s.startsWith('three/addons/'))return{url:'file:///home/claude/t/node_modules/three/examples/jsm/'+s.slice(13),shortCircuit:true};return n(s,c)}
+export async function load(u,c,n){if(u.includes('/mvd/js/')||u.includes('raceprev'))c={...c,format:'module'};return n(u,c)}`));
