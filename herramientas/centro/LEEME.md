@@ -16,3 +16,12 @@ Para una versión nueva de la maqueta: borrar `H.npy`, `H2.npy` y `G.npy`, y cor
 En `futuro.js` hay tres cambios respecto del visor: los carteles en bandera suben y se arriman a la fachada, no se agregan frentes a partir del metro 872 (ahí la pista baja de las azoteas) y se limitan los colores a 255.
 
 `../fis.mjs` corre carreras sin gráficos y cuenta golpes contra el riel por tramo. `../vis.sh` captura el circuito en puntos de la vuelta.
+
+## Vida en la calle
+
+`js/calle/` contiene los módulos del visor casi sin cambios (metros reales); `calle.js` los monta en un grupo a escala 1,3 con una cámara equivalente. Cambios: el tránsito frena detrás del jugador (`transito.js`), los peatones lo rodean (`ciudad.js`), las nubes se orientan sin `lookAt` (`atmosfera.js`) y las imágenes de los GLB se leen con `<img>` (`reparto.js`).
+
+- `modelos.mjs entrada salida`: aligera los 18 GLB (33 a 19 MB). Dependencias: `@gltf-transform/core|functions|extensions sharp`.
+- `calle/datos.json`: muros, suelo, eje y cajas de la capa 2127 (`bloques.json` sale de `futuro.py`). `calle/terreno.glb` es `centro_terreno_calles.glb`.
+- `pack.py` guarda aparte (zonas 11 a 13) los árboles y toldos que la pista quita, para mostrarlos en manejo libre.
+- `../lib.sh` abre el modo libre y captura; `../e2l.py` lo prueba con clics.

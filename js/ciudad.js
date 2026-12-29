@@ -1,5 +1,6 @@
 // Ciudad real (circuito Centro): descomprime la maqueta, arma mallas por sector con dos niveles de detalle y suma la capa de neón.
 import * as THREE from 'three';
+import { prepararCalle } from './calle/calle.js';
 
 const datos = new Map();
 const bajar = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
@@ -7,10 +8,10 @@ const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { prem
 
 // baja y descomprime una sola vez; el archivo guarda diferencias en zigzag con los bytes altos y bajos separados
 export async function prepararCiudad(def) {
-  if (!def.real || datos.has(def.id)) return;
+  if (!def.real) return; await prepararCalle(def.libre); if (datos.has(def.real)) return;
   const b = 'mapa/' + def.real, [J, X, ...im] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json()), ...['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`${b}_${k}.webp`))]);
   const z = Uint8Array.from(atob(J.b), c => c.charCodeAt(0)), D = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  datos.set(def.id, { meta: J.meta, vivos: J.vivos, D, X, im });
+  datos.set(def.real, { meta: J.meta, vivos: J.vivos, D, X, im });
 }
 
 function* mallas({ meta, D }) {
@@ -25,8 +26,8 @@ function* mallas({ meta, D }) {
   }
 }
 
-export function ciudadReal(def, scene, q, kit, up, soporte) {
-  const d = datos.get(def.id), a = def.amb, tx = d.im.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
+export function ciudadReal(def, scene, q, kit, up, clima) {
+  const d = datos.get(def.real), a = def.amb, tx = d.im.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
   // la luz de la calle sube por las fachadas y se apaga con la altura; el color cambia por tramo
   const calle = (m, base, k, lej = 1) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { cA: { value: new THREE.Color(def.colA) }, cB: { value: new THREE.Color(def.colB) } }); s.vertexShader = 'attribute float alto;varying float vA;varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=alto;vW=position;'); s.fragmentShader = 'varying float vA;varying vec3 vW;uniform vec3 cA,cB;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float o=.5+.5*sin(vW.x*.017+sin(vW.z*.013)*2.),e=exp(-max(vA,0.)*.075);vec3 c=mix(mix(cA,vec3(1.,.55,.25),.45),mix(cB,vec3(.35,.45,1.),.35),smoothstep(.25,.75,o));
@@ -34,13 +35,15 @@ export function ciudadReal(def, scene, q, kit, up, soporte) {
   const edif = calle(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: q.sombras ? tx[1] : null, metalnessMap: tx[2], roughnessMap: tx[2], emissiveMap: tx[3], emissive: '#fff', emissiveIntensity: 0.5 + a.noche * 1.15, roughness: 1, metalness: 0.8, color: '#a9a5c4', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.46 }), 0.12, 0.85);
   const piso = calle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, side: THREE.DoubleSide }), 0.08, 0.5);
   const br = 0.9 + a.noche * 0.8, fut = { 8: new THREE.MeshBasicMaterial({ map: tx[4], vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br) }), 9: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 0.8) }), 10: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 1.3) }) }, vivos = [];
+  clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; // 11 a 13: árboles y toldos que en carrera ocuparía la pista
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
   const grupos = new Map(), nivel = q.sombras ? 2 : q.bloom ? 1 : 0, G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1]));
   for (let e = G.next(); !e.done;) {
     const { zona, clave, lod } = e.value, doble = hay.has(zona + clave), fino = nivel === 2 || (nivel === 1 && [0, 5, 6].includes(zona));
+    if (def.libre ? zona === 3 && ['aceras', 'marcas'].includes(clave) : zona > 10) { e = G.next(true); continue; }
     if ((doble && !lod && !fino) || (nivel === 0 && clave === 'mob')) { e = G.next(true); continue; }
     const { P, U, C, I, n } = G.next(false).value; e = G.next(); const g = new THREE.BufferGeometry();
-    if (zona > 7) { // capa 2127: ya viene iluminada
+    if (zona > 7 && zona !== 11) { // capa 2127: ya viene iluminada
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, fut[zona]); m.name = 'futuro' + clave; scene.add(m); if (zona === 10) { m.position.fromArray(d.vivos[vivos.length]); vivos.push(m); } continue;
     }
     const al = new Float32Array(n); for (let i = 0; i < n; i++) al[i] = P[i * 3 + 1] - def.suelo(P[i * 3], P[i * 3 + 2])[0];

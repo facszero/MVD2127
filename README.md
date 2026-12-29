@@ -8,6 +8,7 @@ Creado por Fernando Cañete.
 
 - 8 circuitos: Ciudad Vieja, Centro, Tres Cruces, Prado, Parque Rodó, Pocitos, Carrasco y Cerro.
 - 16 vehículos con su plano, sus atributos y, en casi todos, su personaje.
+- Manejo libre por el Centro real, a nivel de calle, con tránsito, semáforos, peatones, vidrieras y lluvia por zonas.
 - Carrera rápida, campeonato y contrarreloj, en tres velocidades: Paseo, Expreso y Pampero.
 - Color de estela y de luz de levitación a elección, guardado por vehículo.
 - Teclado, gamepad y pantalla táctil.
@@ -34,6 +35,8 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 | `js/garaje.js`, `js/holo.js`, `js/ui.js`, `css/ui.css` | Garaje, maqueta de los barrios e interfaz |
 | `js/audio.js` | Sonido sintetizado |
 | `js/ciudad.js`, `js/centro.js`, `mapa/` | Centro real: ciudad modelada por Fernando Cañete a partir de datos LiDAR, trazado y capa 2127 |
+| `js/libre.js` | Manejo libre: física de calle, choques, freno automático ante peatones y minimapa |
+| `js/calle/`, `calle/` | Vida en la calle, portada del visor de Fernando Cañete: tránsito, peatones, clima, veredas, fachadas y modelos. `calle.js` la conecta con el juego |
 | `mod/` | Vehículos: versión completa y liviana (`_1`) |
 | `per/` | Personajes |
 | `img/` | Miniaturas y planos |

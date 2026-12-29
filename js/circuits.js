@@ -82,3 +82,5 @@ export const CIRCUITOS = [
     lm: [['fortaleza', 0, 0, 0, 1.4], ['refineria', 390, -430, 0, 1.2], ['barco', 800, 120, 1.5, 1], ['barco', 880, -240, 1.7, 0.8], ['gruas', 560, 470, 1.57, 1], ['skylineBahia', 1150, -100, 0, 1]],
   },
 ];
+// Manejo libre: el mismo Centro, sin pista y con la vida de la calle
+export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, nombre: 'Centro libre', lema: 'Sin pista, sin apuro', trafico: 170 };

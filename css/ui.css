@@ -40,7 +40,7 @@ h1,h2,h3,p,dl,dd{margin:0;font-weight:600}button,select{font:inherit;color:inher
 
 /* inicio */
 #titulo .log{left:calc(232*var(--u) + var(--pl)*.4);top:calc(150*var(--u))}#menu{left:calc(206*var(--u) + var(--pl)*.4);top:calc(560*var(--u));display:grid;gap:calc(22*var(--u))}
-#menu .bt:nth-child(1){width:calc(690*var(--u))}#menu .bt:nth-child(2){width:calc(622*var(--u))}#menu .bt:nth-child(3){width:calc(597*var(--u))}#menu .bt:nth-child(4){width:calc(572*var(--u))}#menu .bt:nth-child(5){width:calc(547*var(--u))}
+#menu .bt:nth-child(1){width:calc(690*var(--u))}#menu .bt:nth-child(2){width:calc(622*var(--u))}#menu .bt:nth-child(3){width:calc(597*var(--u))}#menu .bt:nth-child(4){width:calc(572*var(--u))}#menu .bt:nth-child(5){width:calc(547*var(--u))}#menu .bt:nth-child(6){width:calc(522*var(--u))}
 .mic{font-size:max(11.5px,calc(25*var(--u)));color:var(--sua);text-transform:uppercase;margin-left:4px}#cred{right:calc(44*var(--u) + var(--pr));bottom:calc(34*var(--u) + var(--pb));text-transform:uppercase;font-size:max(12px,calc(28*var(--u)))}
 .tec{left:calc(118*var(--u));bottom:calc(46*var(--u));display:flex;align-items:center;gap:calc(20*var(--u));text-transform:uppercase;font-size:max(12px,calc(30*var(--u)))}.tec i{width:6px;height:6px;border-radius:9px;background:var(--sua)}
 #fs{right:calc(44*var(--u) + var(--pr));top:calc(210*var(--u) + var(--pt));width:44px;height:44px;display:grid;place-items:center}#fs svg:not(.mk){width:20px}
@@ -107,7 +107,7 @@ body:has(#tactil:not([hidden])) #it{display:none}body:has(#tactil:not([hidden]))
 @media (hover:none),(pointer:coarse){.tec,#vay,.ac kbd,#vtab kbd{display:none!important}.ac{height:max(44px,calc(66*var(--u)))}.ac.pr{padding:0 max(22px,calc(34*var(--u)))}#clases button{height:max(38px,calc(58*var(--u)))}}
 @media (max-height:500px) and (orientation:landscape){
 :root{--u:calc(100vh/960)}.esq,#cred,.mic,#bru{display:none}#titulo .log{left:calc(34px + var(--pl)*.6);top:4.5vh}#titulo .lg{font-size:calc(78*var(--u))}#menu{left:calc(20px + var(--pl)*.6);top:35vh;gap:1.5vh}#menu .bt,#pausa .bt,#oV{height:min(46px,11.2vh);font-size:min(21px,5.2vh)}
-#menu .bt:nth-child(1){width:80vh}#menu .bt:nth-child(2){width:77vh}#menu .bt:nth-child(3){width:74.500vh}#menu .bt:nth-child(4){width:72vh}#menu .bt:nth-child(5){width:69.500vh}#fs{top:12px;right:calc(14px + var(--pr))}
+#menu .bt:nth-child(1){width:80vh}#menu .bt:nth-child(2){width:77vh}#menu .bt:nth-child(3){width:74.500vh}#menu .bt:nth-child(4){width:72vh}#menu .bt:nth-child(5){width:69.500vh}#menu .bt:nth-child(6){width:67vh}#fs{top:12px;right:calc(14px + var(--pr))}
 .ch2,#vehiculo .log,#vf{display:none}.tag{height:32px;font-size:15px;padding:0 16px}#circuito .tag,#vtab{left:calc(18px + var(--pl)*.6);top:8px}#vtab{gap:14px}#vtab button{height:32px;font-size:14px;padding:0 14px}#vehiculo:has(.neo) #puntos{display:none}#vinf.neo{bottom:calc(58px + var(--pb))}.neo #vne{gap:3px}.mus{gap:8px 9px}.mu{height:min(36px,9vh)}
 #cfi{left:calc(14px + var(--pl)*.6);top:48px;width:84vh;height:auto;bottom:112px;padding:8px 16px 10px;justify-content:space-evenly}#cnu,#cma,#cfi dl>div:nth-child(2){display:none}#cno{font-size:26px}#cfi dl{padding-top:3px;gap:0}.chip{font-size:12px}.fd,#cfi dl>div{font-size:13px;line-height:1.25}
 #circs{bottom:calc(50px + var(--pb));padding:8px 20px 8px 18px}.cc{width:112px;height:44px;font-size:14px;line-height:1;padding:0 12px}.pie{padding:3px calc(12px + var(--pr)) calc(3px + var(--pb)) 34px;gap:8px}
@@ -134,3 +134,7 @@ body:has(#tactil:not([hidden])) #tab{right:auto;left:14px;bottom:calc(106px + va
 #it{bottom:20px;left:16px}#tab{--u:.4px;right:16px}body:has(#tactil:not([hidden])) #tab{right:auto;left:6px;bottom:calc(122px + var(--pb));--u:.31px;width:192px;height:130px}#bI{right:calc(114px + var(--pr))}#bF{right:calc(120px + var(--pr));bottom:calc(196px + var(--pb));width:62px!important;height:50px!important}#bU{bottom:calc(104px + var(--pb))}#riel{width:146px;left:calc(12px + var(--pl))}#bP{left:calc(50% - 28px)}#bC{left:calc(50% - 28px);top:calc(62px + var(--pt))}}
 
 #fue{margin-top:.7em;font-size:12px;line-height:1.35;opacity:.7}
+
+.libre #hpos,.libre #it,.libre #bes{display:none}.libre .campo-carrera{display:none}
+@media (max-height:500px) and (orientation:landscape){#menu{top:31vh;gap:1.2vh}#menu .bt{height:min(40px,9.4vh);font-size:min(19px,4.7vh)}}
+@media (orientation:portrait){#menu{gap:8px}#menu .bt{height:49px;font-size:21px}}

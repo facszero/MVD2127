@@ -12,7 +12,7 @@ def dentro(p):
 zz=lambda d:((d.astype(np.int64)<<1)^(d.astype(np.int64)>>63))
 def p16(q):
     d=np.diff(q.astype(np.int64).T,axis=1,prepend=0).ravel(); d=((d+32768)&65535)-32768; z=zz(d).astype(np.uint16); return np.r_[(z&255).astype(np.uint8),(z>>8).astype(np.uint8)]
-out=[];meta=[];tot=0;info=[]
+rec=[];recf=[];out=[];meta=[];tot=0;info=[]
 def poner(z,k,lod,p,uv,c,I,q=None):
     lo=p.min(0);A=np.maximum(p.max(0)-lo,1e-3); q=np.round((p-lo)/A*65535).astype(np.uint16)
     cc=np.diff(c.astype(np.int64).T,axis=1,prepend=0)&255; zi=zz(np.diff(I.astype(np.int64),prepend=0)).astype(np.uint32)
@@ -29,6 +29,11 @@ for m in mallas():
         T=p[I]; T=T.reshape(-1,3); de=(dentro(T)|dentro(T)).reshape(-1,3).any(1)|dentro(p[I].mean(1)); 
         if de.any(): info.append((z,k,l,int(de.sum()),round(float((p[I][de].max((0,1))[1])),1)))
         I=I[~de]
+    if k=='mob' and z in(5,7): # semáforos y franjas de la versión actual: los reemplaza la calle de 2127
+        t=I[:,0]; ti=(m['uv'][t,0]/65535*8).astype(int)+8*(m['uv'][t,1]/65535*8).astype(int); v=(ti==40)|(ti==47)
+        if len(p)==34158: v|=(t>=25578)&(t<26774)
+        I=I[~v]
+    if z!=4 and l==0 and de.any(): rec.append((m,m['I'].reshape(-1,3)[de]))
     I=I.ravel(); u,inv=np.unique(I,return_inverse=True)
     if len(u)==0: continue
     poner(z,k,l,p[u],m['uv'][u],m['c'][u],inv)
@@ -46,9 +51,15 @@ for m in F:
     q=p.reshape(-1,4,3); G_=np.linspace(0,1,7); A=np.stack([(q[:,0]*(1-a)+q[:,1]*a)*(1-e)+(q[:,3]*(1-a)+q[:,2]*a)*e for a in G_ for e in G_],1)
     d,i=K.query(A[:,:,[0,2]].reshape(-1,2)); f=A.reshape(-1,3); lat=np.abs(((f[:,[0,2]]-C[i])*r[i]).sum(1)); dy=f[:,1]-Yt[i]
     x=((lat<(HW+3.3)/E)&(d<11)&(dy>-2.9/E)&(dy<3))|((lat<(HW+.6)/E)&(d<11)&(dy>=3)&(dy<12)); x=x.reshape(len(q),-1).any(1); nq+=int(x.sum())
+    if x.any(): recf.append((p,uv,c,I.reshape(-1,6)[x].ravel()))
     J_=I.reshape(-1,6)[~x].ravel(); 
     if not len(J_): continue
     u,inv=np.unique(J_,return_inverse=True); poner(8 if uv is not None else 9,'f%d'%len(meta),0,p[u],None if uv is None else uv[u],c[u],inv)
+# 11 y 12 = lo que se saca para la pista (árboles, toldos); el manejo libre lo vuelve a mostrar
+for m,T_ in rec:
+    u,inv=np.unique(T_.ravel(),return_inverse=True); poner(11,'r%d'%len(meta),0,m['p'][u],m['uv'][u],m['c'][u],inv)
+for p,uv,c,T_ in recf:
+    u,inv=np.unique(T_,return_inverse=True); poner(12 if uv is not None else 13,'r%d'%len(meta),0,p[u],None if uv is None else uv[u],c[u],inv)
 print('capa 2127: cuadros quitados',nq,'vivos',viv)
 b=gzip.compress(np.concatenate(out).tobytes(),9,mtime=0)
 json.dump({'v':1,'vivos':viv,'meta':meta,'b':base64.b64encode(b).decode()},open(OUT+'/centro.json','w'),separators=(',',':'))

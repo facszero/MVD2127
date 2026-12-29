@@ -57,7 +57,7 @@ for i in range(0,N,3):
                 hs=min(esp-1,rg.choice([9,11,14])); w=hs/4; b=y[i]+4+rg.random()*max(0,min(10,esp-hs-1)); p=Q[i]+r[i]*s*(L-.2-w/2)
                 car.append(['V',*gm(p[0],b+hs/2,p[1]),round(hs*E,1),round(float(yaw[i]+np.pi),3),int(rg.integers(8))])
             elif q<.52: # horizontal, pegado a la fachada
-                w=float(rg.choice([7,9,12])); p=Q[i]+r[i]*s*(L-.35); b=y[i]+4.5+rg.random()*max(0,esp-w/2-3)
+                w=float(rg.choice([7,9,12])); p=Q[i]+r[i]*s*(L-1.05); b=y[i]+4.5+rg.random()*max(0,esp-w/2-3)
                 car.append(['H',*gm(p[0],b+w/4,p[1]),round(w*E,1),round(float(nw(i,s)),3),int(rg.integers(16))])
         elif not cal[i] and i%9==0 and rg.random()<.6:  # azoteas, de frente al que viene
             d=rg.uniform(17,34); a=alt(i,s,d); p=Q[i]+r[i]*s*d
