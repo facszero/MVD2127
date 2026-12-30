@@ -1,23 +1,28 @@
 // Ciudad real (circuito Centro): descomprime la maqueta, arma mallas por sector con dos niveles de detalle y suma la capa de neón.
 import * as THREE from 'three';
-import { prepararCalle } from './calle/calle.js';
+import { prepararCalle, datosCV } from './calle/calle.js';
+import { suelo as sueloCentro } from './centro.js';
+import { suelo as sueloCV } from './cv.js';
 
-const datos = new Map();
+const datos = new Map(); let imgs = null; // los barrios comparten el atlas del Centro
 const bajar = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
 const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
 
 // baja y descomprime una sola vez; el archivo guarda diferencias en zigzag con los bytes altos y bajos separados
 export async function prepararCiudad(def) {
-  if (!def.real) return; await prepararCalle(def.libre); if (datos.has(def.real)) return;
-  const b = 'mapa/' + def.real, [J, X, ...im] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json()), ...['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`${b}_${k}.webp`))]);
+  if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv')); imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
+  for (const m of M) if (!datos.has(m)) await prepararMapa(m);
+}
+async function prepararMapa(m) {
+  const b = 'mapa/' + m, [J, X] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json())]);
   const z = Uint8Array.from(atob(J.b), c => c.charCodeAt(0)), D = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  datos.set(def.real, { meta: J.meta, vivos: J.vivos, D, X, im });
+  datos.set(m, { meta: J.meta, vivos: J.vivos, D, X });
 }
 
 function* mallas({ meta, D }) {
   let k = 0; const u16 = (n, c) => { const o = new Uint16Array(n * c), a = k, b = k + n * c; k += 2 * n * c; for (let j = 0, q = 0; j < c; j++) { let p = 0; for (let i = 0; i < n; i++, q++) { const z = D[a + q] | (D[b + q] << 8); p = (p + ((z >> 1) ^ -(z & 1))) & 65535; o[i * c + j] = p; } } return o; };
-  for (const [zona, clave, lod, n, m, o, A, uv] of meta) {
-    const saltar = yield { zona, clave, lod }; if (saltar) { k += n * (6 + (uv ? 4 : 0) + 3) + m * 3; continue; }
+  for (let q0 = 0; q0 < meta.length; q0++) { const [zona, clave, lod, n, m, o, A, uv] = meta[q0];
+    const saltar = yield { zona, clave, lod, indice: q0 }; if (saltar) { k += n * (6 + (uv ? 4 : 0) + 3) + m * 3; continue; }
     const q = u16(n, 3), U = uv ? u16(n, 2) : null, P = new Float32Array(n * 3), C = new Uint8Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(m);
     for (let i = 0; i < n * 3; i++) P[i] = o[i % 3] + q[i] * A[i % 3] / 65535;
     for (let j = 0; j < 3; j++) { let p = 0; for (let i = 0; i < n; i++) C[i * 3 + j] = p = (p + D[k++]) & 255; }
@@ -27,7 +32,7 @@ function* mallas({ meta, D }) {
 }
 
 export function ciudadReal(def, scene, q, kit, up, clima) {
-  const d = datos.get(def.real), a = def.amb, tx = d.im.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
+  const M = def.mapas || [def.real], a = def.amb, tx = imgs.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
   // la luz de la calle sube por las fachadas y se apaga con la altura; el color cambia por tramo
   const calle = (m, base, k, lej = 1) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { cA: { value: new THREE.Color(def.colA) }, cB: { value: new THREE.Color(def.colB) } }); s.vertexShader = 'attribute float alto;varying float vA;varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=alto;vW=position;'); s.fragmentShader = 'varying float vA;varying vec3 vW;uniform vec3 cA,cB;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float o=.5+.5*sin(vW.x*.017+sin(vW.z*.013)*2.),e=exp(-max(vA,0.)*.075);vec3 c=mix(mix(cA,vec3(1.,.55,.25),.45),mix(cB,vec3(.35,.45,1.),.35),smoothstep(.25,.75,o));
@@ -37,25 +42,27 @@ export function ciudadReal(def, scene, q, kit, up, clima) {
   const br = 0.9 + a.noche * 0.8, fut = { 8: new THREE.MeshBasicMaterial({ map: tx[4], vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br) }), 9: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 0.8) }), 10: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 1.3) }) }, vivos = [];
   clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; // 11 a 13: árboles y toldos que en carrera ocuparía la pista
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
-  const grupos = new Map(), nivel = q.sombras ? 2 : q.bloom ? 1 : 0, G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1]));
+  const grupos = new Map(), nivel = q.sombras ? 2 : q.bloom ? 1 : 0;
+  for (const nm of M) { const d = datos.get(nm), G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1])), alt = nm === 'cv' ? sueloCV : sueloCentro, quitar = nm === 'centro' && M.includes('cv') ? datosCV().quitar : null, lejos = def.real === 'cv' && nm === 'centro'; // en la carrera de Ciudad Vieja el Centro es fondo
   for (let e = G.next(); !e.done;) {
-    const { zona, clave, lod } = e.value, doble = hay.has(zona + clave), fino = nivel === 2 || (nivel === 1 && [0, 5, 6].includes(zona));
+    const { zona, clave, lod, indice } = e.value, doble = hay.has(zona + clave), fino = !lejos && (nivel === 2 || (nivel === 1 && [0, 5, 6].includes(zona)));
     if (def.libre ? zona === 3 && ['aceras', 'marcas'].includes(clave) : zona > 10) { e = G.next(true); continue; }
     if ((doble && !lod && !fino) || (nivel === 0 && clave === 'mob')) { e = G.next(true); continue; }
-    const { P, U, C, I, n } = G.next(false).value; e = G.next(); const g = new THREE.BufferGeometry();
+    const { P, U, C, I, n } = G.next(false).value; e = G.next(); for (const [k, c] of quitar?.[indice] || []) I.fill(0, k * 3, (k + c) * 3); const g = new THREE.BufferGeometry();
     if (zona > 7 && zona !== 11) { // capa 2127: ya viene iluminada
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, fut[zona]); m.name = 'futuro' + clave; scene.add(m); if (zona === 10) { m.position.fromArray(d.vivos[vivos.length]); vivos.push(m); } continue;
     }
-    const al = new Float32Array(n); for (let i = 0; i < n; i++) al[i] = P[i * 3 + 1] - def.suelo(P[i * 3], P[i * 3 + 2])[0];
+    const al = new Float32Array(n); for (let i = 0; i < n; i++) al[i] = P[i * 3 + 1] - alt(P[i * 3], P[i * 3 + 2]);
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('alto', new THREE.BufferAttribute(al, 1)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, U ? edif : piso); m.receiveShadow = true; m.castShadow = q.sombras && zona !== 4 && zona !== 3; m.matrixAutoUpdate = false; m.name = 'real' + zona + clave; scene.add(m);
     const k = zona + clave, o = grupos.get(k) || grupos.set(k, { L: [], box: new THREE.Box3(), clave, zona }).get(k); o.L[lod] = m; o.box.union(g.boundingBox);
-  }
+  } }
   const cerca = nivel === 2 ? 210 : 90; up.push((dt, t, cam) => { if (!cam) return; for (const o of grupos.values()) { const s = o.box.distanceToPoint(cam.position); if (o.clave === 'mob' && s > 320) { for (const m of o.L) if (m) m.visible = false; continue; } if (!o.L[0] || !o.L[1]) { (o.L[0] || o.L[1]).visible = true; continue; } const f = s < cerca * (o.fino ? 1.15 : 1); o.fino = f; o.L[0].visible = f; o.L[1].visible = !f; } });
   // capa 2127: carteles en las fachadas, cornisas encendidas y hologramas sobre las azoteas
   const neon = [def.colA, def.colB, '#36d8ff', '#ff4fa0', '#b56bff'];
   up.push((dt, t) => vivos.forEach((m, i) => { if (i === 1) { m.rotation.z = t * 0.36; m.rotation.y = 0.34 * Math.sin(t * 0.55); } else m.rotation.y = t * 0.53; }));
+  for (const nm of M) { const d = datos.get(nm);
   for (const [k, x, y, z, s, ry, i] of d.X.carteles) if (k === 'V') for (const g of [ry, ry + Math.PI]) kit.signV(i, x + Math.sin(g) * 0.2, y, z + Math.cos(g) * 0.2, s, g, br); else { kit.signH(i, x, y, z, s, ry, br); if (k === 'T') { const c = Math.cos(ry), n = Math.sin(ry); for (const e of [-0.4, 0.4]) kit.bar('metal', [x + c * s * e, y - s / 4 - 2.2, z - n * s * e], [x + c * s * e, y + s / 4, z - n * s * e], 0.16, '#3a434d'); } }
   for (const [x, y, z, x2, y2, z2, c] of d.X.cornisas) kit.bar('glow', [x, y, z], [x2, y2, z2], 0.17, neon[c], 2.1, 4);
-  for (const [x, y, z, ry, i] of d.X.holos) kit.quad('holo', x, y, z, 30, 30, [i / 4, 0, (i + 1) / 4, 1], { ry, mul: 0.7 + a.noche * 0.7 });
+  for (const [x, y, z, ry, i] of d.X.holos) kit.quad('holo', x, y, z, 30, 30, [i / 4, 0, (i + 1) / 4, 1], { ry, mul: 0.7 + a.noche * 0.7 }); }
 }

@@ -8,7 +8,8 @@ Creado por Fernando Cañete.
 
 - 8 circuitos: Ciudad Vieja, Centro, Tres Cruces, Prado, Parque Rodó, Pocitos, Carrasco y Cerro.
 - 16 vehículos con su plano, sus atributos y, en casi todos, su personaje.
-- Manejo libre por el Centro real, a nivel de calle, con tránsito, semáforos, peatones, vidrieras y lluvia por zonas.
+- Ciudad Vieja y Centro con la ciudad real, unidos en la Puerta de la Ciudadela.
+- Manejo libre por los dos barrios, a nivel de calle, con tránsito, semáforos, peatones, vidrieras y lluvia por zonas.
 - Carrera rápida, campeonato y contrarreloj, en tres velocidades: Paseo, Expreso y Pampero.
 - Color de estela y de luz de levitación a elección, guardado por vehículo.
 - Teclado, gamepad y pantalla táctil.
@@ -35,6 +36,7 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 | `js/garaje.js`, `js/holo.js`, `js/ui.js`, `css/ui.css` | Garaje, maqueta de los barrios e interfaz |
 | `js/audio.js` | Sonido sintetizado |
 | `js/ciudad.js`, `js/centro.js`, `mapa/` | Centro real: ciudad modelada por Fernando Cañete a partir de datos LiDAR, trazado y capa 2127 |
+| `js/cv.js`, `mapa/cv*.json`, `calle/cv.json`, `js/calle/barrio.js` | Ciudad Vieja real: fachadas generadas sobre volúmenes medidos. Proceso en `herramientas/barrio/LEEME.md` |
 | `js/libre.js` | Manejo libre: física de calle, choques, freno automático ante peatones y minimapa |
 | `js/calle/`, `calle/` | Vida en la calle, portada del visor de Fernando Cañete: tránsito, peatones, clima, veredas, fachadas y modelos. `calle.js` la conecta con el juego |
 | `mod/` | Vehículos: versión completa y liviana (`_1`) |
@@ -44,7 +46,7 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 
 Los FBX originales no están incluidos por su tamaño.
 
-## Fuentes del circuito Centro
+## Fuentes de los circuitos Centro y Ciudad Vieja
 
 La maqueta usa datos de la Intendencia de Montevideo (LiDAR 2024, cartografía e información patrimonial) y de la Infraestructura de Datos Espaciales de Uruguay. Contiene además datos de © OpenStreetMap contributors, disponibles bajo la licencia [ODbL 1.0](https://www.openstreetmap.org/copyright). Es un trabajo derivado, sin aval de esas instituciones. Las torres, terminales y carteles de 2127 son ficticios.
 

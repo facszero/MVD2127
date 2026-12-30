@@ -2,21 +2,20 @@
 // suelo(x,z) -> [altura, zona]  zonas: ciudad | parque | arena | plaza
 import { smooth, clamp } from './tex.js';
 import { RUTA, GIRO, suelo, celdas } from './centro.js';
+import { RUTA as RUTA_CV, GIRO as GIRO_CV, suelo as sueloCV, celdas as celdasCV } from './cv.js';
 
 const orilla = d => clamp(d * 0.13, -9, 3.2);          // d = metros tierra adentro
 
 const NOCHE = { cielo: ['#0b1740', '#28508f', '#8a7fc0'], nubes: '#6f78b4', cub: 0.55, sol: [-0.4, 0.45, -0.6], solCol: '#9db8ff', luz: 1.5, amb: 1.3, niebla: ['#36437c', 0.0010], noche: 1, estrellas: 1, expo: 1.1 };
 
 export const CIRCUITOS = [
-  {
-    id: 'ciudad-vieja', nombre: 'Ciudad Vieja', lema: 'Adoquines, puerto y lluvia ácida', colA: '#38d6ff', colB: '#ff4fa0', dif: 2,
-    hitos: ['Puerta de la Ciudadela', 'Palacio Salvo', 'Teatro Solís', 'Mercado del Puerto', 'Grúas del puerto'],
-    amb: { ...NOCHE, lluvia: 1 },
-    p: [[-330, 12, 20], [-140, 12, 6], [60, 12, 0], [250, 13, 0], [430, 15, 0], [600, 22, 30], [730, 26, -40], [745, 28, -190], [620, 30, -290], [440, 30, -290], [260, 24, -350], [80, 18, -430], [-150, 16, -440], [-390, 20, -400], [-600, 22, -270], [-730, 16, -80], [-670, 12, 90], [-510, 12, 100]],
-    tunel: [0.46, 0.53],
-    suelo(x, z) { const hw = 300 + 0.16 * (x + 760), i = Math.min(hw - Math.abs(z), (x + 690) * 0.9); return [x > 850 ? 3.2 : orilla(i), 'ciudad']; },
-    altura: (x, z, r) => (x > 380 ? 26 + r * 44 : 10 + r * r * 34), estilo: 'antiguo',
-    lm: [['ciudadela', 430, 0, Math.PI / 2, 1], ['salvo', 625, -80, 0, 1.25], ['solis', 330, 95, 0, 1.15], ['torreEjecutiva', 560, 160, 0, 1], ['mercadoPuerto', -330, -90, 0, 1.4], ['gruas', -120, -330, 0, 1], ['gruas', 170, -270, 0, 1], ['barco', -330, -540, 0.1, 1], ['barco', 200, -560, 3.1, 0.8], ['antel', 560, -760, 0, 1], ['artigas', 505, 62, -1.57, 1]],
+  { // ciudad real, unida al Centro: ver herramientas/barrio/
+    id: 'ciudad-vieja', nombre: 'Ciudad Vieja', lema: 'Azoteas, puerto y lluvia ácida', colA: '#38d6ff', colB: '#ff4fa0', dif: 3,
+    hitos: ['Aduana', 'Mercado del Puerto', 'Catedral y Plaza Matriz', 'Plaza Zabala', 'Rambla sur'],
+    amb: { ...NOCHE, lluvia: 1, niebla: ['#36437c', 0.0006] },
+    real: 'cv', mapas: ['cv', 'centro'], medio: [-1900, 420], exacto: true, hw: 10.5, trafico: 150, p: RUTA_CV, celdas: celdasCV, giro: GIRO_CV,
+    suelo: (x, z) => [sueloCV(x, z), 'ciudad'], altura: () => 14, estilo: 'antiguo',
+    lm: [['ciudadela', -836, 374, Math.PI / 2, 1], ['solis', -861, 568, 0, 1], ['mercadoPuerto', -2129, 247, 0.4, 1.2], ['gruas', -2330, -60, 0, 1]],
   },
   { // ciudad real: maqueta de Fernando Cañete, ver js/ciudad.js y herramientas/centro/
     id: 'centro', nombre: 'Centro', lema: '18 de Julio a 500 km/h', colA: '#ffc83d', colB: '#ff3d6e', dif: 3,
@@ -83,4 +82,4 @@ export const CIRCUITOS = [
   },
 ];
 // Manejo libre: el mismo Centro, sin pista y con la vida de la calle
-export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, nombre: 'Centro libre', lema: 'Sin pista, sin apuro', trafico: 170 };
+export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, mapas: ['centro', 'cv'], medio: [-900, 420], nombre: 'Centro y Ciudad Vieja', lema: 'Sin pista, sin apuro', trafico: 170 };
