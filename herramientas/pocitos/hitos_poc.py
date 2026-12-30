@@ -101,7 +101,7 @@ def sueltos_poc():
     PV=OSMPOLI.get('Castillo Pittamiglio')
     for lod in(0,1):
         # letras MONTEVIDEO: 14 m, de frente al este, donde las muestra la ortofoto
-        sec='0v%d_%d'%(int(1188//130),int(-832//170));C=Cara((1188.6,-839.2),(1188.6,-824.8));C=C if C.n[0]>0 else Cara((1188.6,-824.8),(1188.6,-839.2));y=min(suelo(1188,-839),suelo(1188,-825))-.1;C.caja(-.5,C.L+.5,y,y+.55,.9,hx('d9d6cd'),n0=-.9);b=C.L/10;u=b*.66/5
+        sec='0v%d_%d'%(int(1188//130),int(-832//170));C=Cara((1188.6,-839.2),(1188.6,-824.8));C=C if C.n[0]>0 else Cara((1188.6,-824.8),(1188.6,-839.2));y=min(suelo(1188,-839),suelo(1188,-825))-.1;C.caja(-.5,C.L+.5,y,y+.55,.9,hx('d9d6cd'),n0=-.9);b=C.L/10;u=b*.76/5
         for k,ch in enumerate('MONTEVIDEO'):
             for f in range(7):
                 fila=LET[ch][f*5:f*5+5];j=0
@@ -109,7 +109,7 @@ def sueltos_poc():
                     if fila[j]=='1':
                         j1=j
                         while j1<5 and fila[j1]=='1':j1+=1
-                        yy=y+.55+(6-f)*.44;C.caja(b*k+.24+u*j,b*k+.24+u*j1+.005,yy,yy+.445,.16,(120,150,180),n0=-.16);C.r4(b*k+.24+u*j,b*k+.24+u*j1+.005,yy,yy+.445,2,(255,255,255),.17);D=Cara(C.p(0,0,-.17)[::2],C.p(C.L,0,-.17)[::2]);D.r4(C.L-(b*k+.24+u*j1),C.L-(b*k+.24+u*j),yy,yy+.445,2,(232,232,230));j=j1
+                        yy=y+.55+(6-f)*.29;C.caja(b*k+.17+u*j,b*k+.17+u*j1+.005,yy,yy+.295,.16,(120,150,180),n0=-.16);C.r4(b*k+.17+u*j,b*k+.17+u*j1+.005,yy,yy+.295,2,(255,255,255),.17);D=Cara(C.p(0,0,-.17)[::2],C.p(C.L,0,-.17)[::2]);D.r4(C.L-(b*k+.17+u*j1),C.L-(b*k+.17+u*j),yy,yy+.295,2,(232,232,230));j=j1
                     else:j+=1
         if PV: # Castillo Pittamiglio: ladrillo y piedra, almenas, torre y la Victoria sobre la proa
             p=orient(Polygon(PV).buffer(0).simplify(.6));x,z=p.centroid.x,p.centroid.y;sec='0v%d_%d'%(int(x//130),int(z//170));yr=suelo(x,z);c=(226,190,166);S=dict(c=c,cl=hx('cbb99c'),tm=4,mod=3.8,pisos=[(4,'a',1.7,(.05,.8),{'t':1,'c':hx('b7a88f')}),(3.6,'o',1.2,(.1,.84),{'t':4,'c':c}),(3.6,'o',1.2,(.1,.84),{'t':4,'c':c})],corn=.3,rem='alm');bloque(p,yr-.5,yr+11.4,S)
