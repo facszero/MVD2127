@@ -8,9 +8,9 @@ const mod = (x, n) => ((x % n) + n) % n;
 
 export class Barrio {
   constructor(V, suelo, elenco) {
-    this.suelo = suelo; this.elenco = elenco; this.autos = []; this.gente = []; this.bola = new THREE.Sphere(); this.t = null;
+    this.solo = !!V.solo; this.vuelo = V.vuelo || 34; this.suelo = suelo; this.elenco = elenco; this.autos = []; this.gente = []; this.bola = new THREE.Sphere(); this.t = null;
     // separación pareja y velocidad propia por anillo: las distancias se cuidan de paragolpes a paragolpes
-    let id = 0; this.rutas = V.rutas.map((P, r) => { const n = P.length, S = [0]; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; S.push(S[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = S[n], q = Math.max(2, Math.round(L / 62)), F = Array.from({ length: q }, (_, i) => { const k = id++, kind = carModel(k * 5 + r); return { k, kind, half: LARGO[kind] / 2, at: L * i / q, v: 7 }; }); return { P, S, L, F, v: r > 8 ? 11 : 6.5 + r % 3 * 0.6 }; });
+    let id = 0; this.rutas = V.rutas.map((P, r) => { const n = P.length, S = [0]; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; S.push(S[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = S[n], q = Math.max(2, Math.round(L / 62)), F = Array.from({ length: q }, (_, i) => { const k = id++, kind = carModel(k * 5 + r); return { k, kind, half: LARGO[kind] / 2, at: L * i / q, v: 7 }; }); return { P, S, L, F, v: (V.solo ? r === V.rutas.length - 1 : r > 8) ? 11 : 6.5 + r % 3 * 0.6 }; });
     this.lineas = V.lineas.map(([x, z, X, Z], i) => { const l = Math.hypot(X - x, Z - z); return { x, z, dx: (X - x) / l, dz: (Z - z) / l, l, cx: (x + X) / 2, cz: (z + Z) / 2, n: l > 42 ? 2 : 1, i }; });
     this.aereo = { P: V.traj, n: 8 }; for (const r of this.rutas) for (const c of r.F) this.autos[c.k] = this.poner(r, c);
   }
@@ -25,7 +25,7 @@ export class Barrio {
     for (const r of this.rutas) for (const c of r.F) this.autos[c.k] = this.poner(r, c);
   }
   tick(t, cam, fr, eco, yo) {
-    const dt = this.t === null ? 0 : Math.min(0.1, Math.max(0, t - this.t)); this.t = t; const px = cam.position.x, pz = cam.position.z, L = []; if (px > 60) { this.gente = []; return; } this.mover(dt, yo);
+    const dt = this.t === null ? 0 : Math.min(0.1, Math.max(0, t - this.t)); this.t = t; const px = cam.position.x, pz = cam.position.z, L = []; if (!this.solo && px > 60) { this.gente = []; return; } this.mover(dt, yo);
     const ver = (n, p, r, lim, pose) => { this.bola.center.set(p[0], p[1], p[2]); this.bola.radius = r; const d = cam.position.distanceTo(this.bola.center); if (d < lim && fr.intersectsSphere(this.bola)) L.push([d, n, p, pose]); return d; };
     for (const r of this.rutas) for (const c of r.F) { const A = this.autos[c.k]; if (Math.abs(A[0] - px) < 140 && Math.abs(A[1] - pz) < 140) ver(c.kind, [A[0], A[4] + 0.04 * Math.sin(t * 2 + c.k), A[1], A[2]], 5, eco ? 90 : 135); }
     this.gente = []; const lim = eco ? 40 : 62; for (const l of this.lineas) {
@@ -37,6 +37,6 @@ export class Barrio {
     this.volar(t, cam, fr);
   }
   volar(t, cam, fr) { // aerotaxis sobre Sarandí, ida y vuelta en dos carriles
-    const { P, n } = this.aereo, l = (P.length - 2) * 2; for (let i = 0; i < n; i++) { const s = mod(t * 17 + i * 2 * l / n, 2 * l), ida = s < l, k = Math.min(P.length - 1.01, (ida ? s : 2 * l - s) / 2), a = P[k | 0], b = P[(k | 0) + 1], u = k % 1, g = Math.atan2(b[1] - a[1], b[0] - a[0]) + (ida ? 0 : Math.PI), x = a[0] + (b[0] - a[0]) * u - Math.sin(g) * 4, z = a[1] + (b[1] - a[1]) * u + Math.cos(g) * 4, y = this.suelo(x, z) + 34 + 0.4 * Math.sin(t * 1.3 + i); this.bola.center.set(x, y, z); this.bola.radius = 5; const d = cam.position.distanceTo(this.bola.center); if (d < 135 && fr.intersectsSphere(this.bola)) this.elenco.show('aerotaxi', [x, y, z, g], d); }
+    const { P, n } = this.aereo, l = (P.length - 2) * 2; for (let i = 0; i < n; i++) { const s = mod(t * 17 + i * 2 * l / n, 2 * l), ida = s < l, k = Math.min(P.length - 1.01, (ida ? s : 2 * l - s) / 2), a = P[k | 0], b = P[(k | 0) + 1], u = k % 1, g = Math.atan2(b[1] - a[1], b[0] - a[0]) + (ida ? 0 : Math.PI), x = a[0] + (b[0] - a[0]) * u - Math.sin(g) * 4, z = a[1] + (b[1] - a[1]) * u + Math.cos(g) * 4, y = this.suelo(x, z) + this.vuelo + 0.4 * Math.sin(t * 1.3 + i); this.bola.center.set(x, y, z); this.bola.radius = 5; const d = cam.position.distanceTo(this.bola.center); if (d < 135 && fr.intersectsSphere(this.bola)) this.elenco.show('aerotaxi', [x, y, z, g], d); }
   }
 }

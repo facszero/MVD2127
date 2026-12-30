@@ -3,6 +3,7 @@
 import { smooth, clamp } from './tex.js';
 import { RUTA, GIRO, suelo, celdas } from './centro.js';
 import { RUTA as RUTA_CV, GIRO as GIRO_CV, suelo as sueloCV, celdas as celdasCV } from './cv.js';
+import { RUTA as RUTA_POC, GIRO as GIRO_POC, suelo as sueloPoc, celdas as celdasPoc } from './poc.js';
 
 const orilla = d => clamp(d * 0.13, -9, 3.2);          // d = metros tierra adentro
 
@@ -52,15 +53,13 @@ export const CIRCUITOS = [
     altura: (x, z, r) => 16 + r * 36, estilo: 'apto', arboles: 520,
     lm: [['rueda', 190, 160, 0, 1.4], ['montana', 420, 130, 0, 1.1], ['castillito', -70, -150, 0, 1.6], ['parqueHotel', -400, 150, 0, 1.3], ['faro', 660, 330, 0, 1.3], ['calesita', 40, 170, 0, 1.6]],
   },
-  {
-    id: 'pocitos', nombre: 'Pocitos', lema: 'Rambla, arena y rascacielos', colA: '#29c8ff', colB: '#ffe14d', dif: 1,
-    hitos: ['Letras de Montevideo', 'Castillo Pittamiglio', 'Edificio Panamericano', 'World Trade Center', 'Playa Pocitos'],
-    amb: { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.0006], noche: 0.12, estrellas: 0, expo: 0.85 },
-    p: [[-560, 13, 95], [-420, 12, 20], [-220, 12, -35], [0, 12, -52], [220, 12, -35], [430, 14, 20], [640, 18, 120], [760, 24, 280], [680, 28, 430], [500, 24, 440], [350, 16, 330], [170, 12, 250], [-30, 12, 270], [-170, 16, 390], [-340, 22, 480], [-540, 22, 460], [-720, 18, 350], [-730, 15, 190]],
-    tunel: [0.7, 0.76],
-    suelo(x, z) { const zc = 55 + 250 * (Math.min(1000, Math.abs(x)) / 780) ** 2, i = zc - z; return [orilla(i * 0.55), i < 70 ? 'arena' : 'ciudad']; },
-    altura: (x, z, r) => (z > -260 ? 34 + r * 12 : 18 + r * 34), estilo: 'apto', arboles: 160,
-    lm: [['letras', -560, 178, 0.5, 1.5], ['pittamiglio', -330, -100, 0, 1.4], ['panamericano', 480, -90, -0.35, 1.2], ['wtc', 790, 90, -0.6, 1], ['velas', 200, 420, 0, 1], ['velas', -300, 330, 0, 1]],
+  { // barrio real: ver herramientas/pocitos/
+    id: 'pocitos', nombre: 'Pocitos', lema: 'Rambla, arena y rascacielos', colA: '#29c8ff', colB: '#ffe14d', dif: 2,
+    hitos: ['Playa Pocitos', 'Edificio El Malecón', '26 de Marzo', 'Bulevar España', 'Letras de Montevideo', 'Punta Trouville'],
+    amb: { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 },
+    real: 'poc', mapas: ['poc'], medio: [400, 0], exacto: true, hw: 9.5, trafico: 150, palmeras: 0, p: RUTA_POC, celdas: celdasPoc, giro: GIRO_POC,
+    suelo: (x, z) => [sueloPoc(x, z), 'ciudad'], altura: () => 20, estilo: 'apto',
+    lm: [['letras', 959, -718, Math.PI / 2, 1], ['pittamiglio', -396, 777, 0, 1], ['wtc', 1261, -1560, 0.4, 1]],
   },
   {
     id: 'carrasco', nombre: 'Carrasco', lema: 'Del hotel al aeropuerto', colA: '#5cffc0', colB: '#ffb13d', dif: 1,
@@ -83,3 +82,4 @@ export const CIRCUITOS = [
 ];
 // Manejo libre: el mismo Centro, sin pista y con la vida de la calle
 export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, mapas: ['centro', 'cv'], medio: [-900, 420], nombre: 'Centro y Ciudad Vieja', lema: 'Sin pista, sin apuro', trafico: 170 };
+export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'pocitos-libre', libre: true, nombre: 'Pocitos', lema: 'Rambla, arena y sin apuro', trafico: 170 };

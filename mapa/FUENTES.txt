@@ -61,3 +61,6 @@ Datos de 27 de diciembre de 2026. Consulta de costa, muelles, hitos, espacios p�
 Emblemáticos de Ciudad Vieja (diciembre de 2026)
 Alturas y volúmenes: modelo digital de superficie de 10 cm y ortoimagen de la Infraestructura de Datos Espaciales de Uruguay (visualizador.ide.uy, hojas K29D6O1, O2, O4 y O5; incluye Cubo del Sur y Las Bóvedas). Ubicación por dirección: © OpenStreetMap contributors, ODbL 1.0.
 Rasgos de fachada: observados en la Guía arquitectónica y urbanística de Montevideo, cuarta edición (Intendencia, Facultad de Arquitectura, Junta de Andalucía). No se copian fotos ni textos. Los detalles que no se ven en las fuentes son interpretación.
+
+Pocitos (diciembre de 2026)
+Siluetas, aceras, manzanas, vías, espacios públicos, arbolado y modelo digital de superficie 2024: Intendencia de Montevideo. Terreno de 1 m y ortoimagen: Infraestructura de Datos Espaciales de Uruguay. Direcciones, senderos y ubicación de las letras: © OpenStreetMap contributors, ODbL 1.0. Rasgos de los edificios emblemáticos: observados en la Guía arquitectónica y urbanística de Montevideo, cuarta edición; no se copian fotos ni textos. Las fachadas comunes, las torres en el río y los carteles son interpretación o ficción.

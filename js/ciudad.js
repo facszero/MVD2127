@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { prepararCalle, datosCV } from './calle/calle.js';
 import { suelo as sueloCentro } from './centro.js';
 import { suelo as sueloCV } from './cv.js';
+import { suelo as sueloPoc } from './poc.js';
 
 const datos = new Map(); let imgs = null; // los barrios comparten el atlas del Centro
 const bajar = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
@@ -10,7 +11,7 @@ const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { prem
 
 // baja y descomprime una sola vez; el archivo guarda diferencias en zigzag con los bytes altos y bajos separados
 export async function prepararCiudad(def) {
-  if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv')); imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
+  if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv') ? 'cv' : M.includes('poc') ? 'poc' : null); for (const k of datos.keys()) if ((k === 'poc') !== M.includes('poc')) datos.delete(k); /* Pocitos y el Centro no conviven en memoria */ imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
   for (const m of M) if (!datos.has(m)) await prepararMapa(m);
 }
 async function prepararMapa(m) {
@@ -32,18 +33,18 @@ function* mallas({ meta, D }) {
 }
 
 export function ciudadReal(def, scene, q, kit, up, clima) {
-  const M = def.mapas || [def.real], a = def.amb, tx = imgs.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
+  const M = def.mapas || [def.real], a = def.amb, dia = a.noche < 0.4, tx = imgs.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
   // la luz de la calle sube por las fachadas y se apaga con la altura; el color cambia por tramo
   const calle = (m, base, k, lej = 1) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { cA: { value: new THREE.Color(def.colA) }, cB: { value: new THREE.Color(def.colB) } }); s.vertexShader = 'attribute float alto;varying float vA;varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=alto;vW=position;'); s.fragmentShader = 'varying float vA;varying vec3 vW;uniform vec3 cA,cB;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float o=.5+.5*sin(vW.x*.017+sin(vW.z*.013)*2.),e=exp(-max(vA,0.)*.075);vec3 c=mix(mix(cA,vec3(1.,.55,.25),.45),mix(cB,vec3(.35,.45,1.),.35),smoothstep(.25,.75,o));
         totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.62,.66,1.)*${base.toFixed(3)}+c*e*${k.toFixed(3)}*(.65+.35*cos(vW.x*.09+vW.z*.07))); }`); }; m.customProgramCacheKey = () => 'calle' + base + k; return m; };
-  const edif = calle(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: q.sombras ? tx[1] : null, metalnessMap: tx[2], roughnessMap: tx[2], emissiveMap: tx[3], emissive: '#fff', emissiveIntensity: 0.5 + a.noche * 1.15, roughness: 1, metalness: 0.8, color: '#a9a5c4', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.46 }), 0.12, 0.85);
-  const piso = calle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15, side: THREE.DoubleSide }), 0.08, 0.5);
+  const edif = calle(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: q.sombras ? tx[1] : null, metalnessMap: tx[2], roughnessMap: tx[2], emissiveMap: tx[3], emissive: '#fff', emissiveIntensity: dia ? 0.12 : 0.5 + a.noche * 1.15, roughness: 1, metalness: dia ? 0.35 : 0.8, color: dia ? '#efece6' : '#a9a5c4', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.46 }), dia ? 0.03 : 0.12, dia ? 0.05 : 0.85);
+  const piso = calle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: dia ? 0.9 : 0.42, metalness: dia ? 0 : 0.15, side: THREE.DoubleSide }), dia ? 0.02 : 0.08, dia ? 0.03 : 0.5);
   const br = 0.9 + a.noche * 0.8, fut = { 8: new THREE.MeshBasicMaterial({ map: tx[4], vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br) }), 9: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 0.8) }), 10: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 1.3) }) }, vivos = [];
   clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; // 11 a 13: árboles y toldos que en carrera ocuparía la pista
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
   const grupos = new Map(), nivel = q.sombras ? 2 : q.bloom ? 1 : 0;
-  for (const nm of M) { const d = datos.get(nm), G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1])), alt = nm === 'cv' ? sueloCV : sueloCentro, quitar = nm === 'centro' && M.includes('cv') ? datosCV().quitar : null, lejos = def.real === 'cv' && nm === 'centro'; // en la carrera de Ciudad Vieja el Centro es fondo
+  for (const nm of M) { const d = datos.get(nm), G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1])), alt = { cv: sueloCV, poc: sueloPoc }[nm] || sueloCentro, quitar = nm === 'centro' && M.includes('cv') ? datosCV().quitar : null, lejos = def.real === 'cv' && nm === 'centro'; // en la carrera de Ciudad Vieja el Centro es fondo
   for (let e = G.next(); !e.done;) {
     const { zona, clave, lod, indice } = e.value, doble = hay.has(zona + clave), fino = !lejos && (nivel === 2 || (nivel === 1 && [0, 5, 6].includes(zona)));
     if (def.libre ? zona === 3 && ['aceras', 'marcas'].includes(clave) : zona > 10) { e = G.next(true); continue; }

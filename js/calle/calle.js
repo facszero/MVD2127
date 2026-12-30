@@ -18,9 +18,16 @@ export const aJuego = (x, y, z, o = new THREE.Vector3()) => o.set((x - OX) * E, 
 const F = THREE.MathUtils.clamp, L = THREE.MathUtils.lerp;
 let D = null, T = null, V = null, BOR = null, FC = null, FN = null;
 const enPol = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) d = !d; } return d; };
-export const enCV = (x, z) => !!V && x < -100 && enPol(V.pol, x, z), fuera = (x, z) => x < LIM[0] || x > LIM[1] || z < LIM[2] || z > LIM[3] || (!!BOR && !(x > -320 && z > -331 && z < 258) && !enPol(BOR, x, z)) /* dentro del Centro no hace falta mirar el polígono */, datosCV = () => V;
+export const enCV = (x, z) => !!V && (!!V.solo || (x < -100 && enPol(V.pol, x, z))), fuera = (x, z) => x < LIM[0] || x > LIM[1] || z < LIM[2] || z > LIM[3] || (!!BOR && (V.solo || !(x > -320 && z > -331 && z < 258)) && !enPol(BOR, x, z)) /* dentro del Centro no hace falta mirar el polígono */, datosCV = () => V;
 const pedir = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
-export async function prepararCalle(libre, cv) { if (cv) { V ||= await pedir('calle/cv.json', r => r.json()); const i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer); FC ||= i16(V.suelo); FN ||= i16(V.norte.b); BOR = V.borde; const xs = BOR.map(p => p[0]), zs = BOR.map(p => p[1]); LIM.splice(0, 4, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)); } D ||= await pedir('calle/datos.json', r => r.json()); if (libre) T ||= await pedir('calle/terreno.json', async r => Uint8Array.from(atob((await r.json()).b), c => c.charCodeAt(0)).buffer); }
+const POR = new Map(), i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), CAJA = [...LIM]; // barrios ya bajados: 'cv' va unido al Centro; 'poc' es un mapa aparte
+export const solo = () => !!V?.solo;
+export async function prepararCalle(libre, cual) { // cual: 'cv', 'poc' o nada (solo el Centro)
+  if (cual && !POR.has(cual)) { const v = await pedir(`calle/${cual}.json`, r => r.json()); POR.set(cual, { v, f: i16(v.suelo), n: v.norte ? i16(v.norte.b) : null }); }
+  const q = POR.get(cual || 'cv'); V = q?.v || null; FC = q?.f || null; FN = q?.n || null; BOR = V?.borde || null;
+  if (V) { const xs = BOR.map(p => p[0]), zs = BOR.map(p => p[1]); LIM.splice(0, 4, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)); } else LIM.splice(0, 4, ...CAJA);
+  D ||= await pedir('calle/datos.json', r => r.json()); if (libre && !solo()) T ||= await pedir('calle/terreno.json', async r => Uint8Array.from(atob((await r.json()).b), c => c.charCodeAt(0)).buffer);
+}
 
 const grilla = (G, f, p, x, z) => { const u = F((x - f.x0) / p, 0, f.nx - 1.01), v = F((z - f.z0) / p, 0, f.nz - 1.01), i = Math.floor(u) + f.nx * Math.floor(v); return L(L(G[i], G[i + 1], u % 1), L(G[i + f.nx], G[i + f.nx + 1], u % 1), v % 1) / 100 + 0.17; };
 export function suelo(x, z) { // altura del terreno, con la cubierta de Plaza Independencia
@@ -61,6 +68,7 @@ export class Calle {
   constructor(def, scene, q, clima, colores) {
     const g = this.g = new THREE.Group(), libre = this.libre = !!def.libre, movil = !q.sombras; this.eco = !q.bloom; this.movil = movil; this.clima = clima; this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = false; this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4(); this.noche = def.amb.noche > 0.5; this.t = 0;
     g.name = 'calle'; g.scale.setScalar(E); g.position.set(-OX * E, -OY * E, -OZ * E); scene.add(g); this.capas = Array.from({ length: 8 }, () => ({ visible: true, children: [] }));
+    if (V?.solo && def.real === 'poc') return this.aparte(g, def, movil, scene);
     this.barrios = libre ? districts(D, suelo) : null; this.frentes = installLibertador(g, D, suelo, frontage(D, suelo), this.barrios || undefined); this.aire = atmosphere(g, clima.f);
     this.gente = cast(g, D, suelo, () => {}, movil, false, () => {}); this.taxis = { traj: D.traj.slice(0, 426), length: 850 }; this.bola = new THREE.Sphere();
     if (!libre) { if (def.real === 'cv') this.sobre = new Barrio({ ...V, rutas: [], lineas: [] }, suelo, this.gente); return; }
@@ -70,12 +78,18 @@ export class Calle {
     this.calles = [...TRAMOS.map(r => [r[0], r[1], r[7]]), ...FRENTES.map(r => [r[0], r[1], 'LIBERTADOR'])].map(([id, e, n]) => { const p = D.walls[id][2], a = p[e], b = p[(e + 1) % p.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, n]; });
     this.barrera(scene, def);
   }
+  aparte(g, def, movil, scene) { // barrio que no toca el Centro: solo su tránsito, su gente y sus muros
+    this.aislado = true; this.gente = cast(g, D, suelo, () => {}, movil, false, () => {}); this.gente.spots.length = 0; const nada = { yo: {}, at() { return []; } }; this.vida = { flujo: nada, autos: [], gente: [], yo: null };
+    if (!this.libre) { this.sobre = new Barrio(V, suelo, this.gente); return; }
+    this.barrio = new Barrio(V, suelo, this.gente); this.grilla = new Map(); for (const w of V.muros) this.anotar(w); this.barrera(scene, def);
+  }
+  anotar(w) { const xs = w[2].map(p => p[0]), zs = w[2].map(p => p[1]); for (let x = Math.floor((Math.min(...xs) - 1) / 16); x <= Math.floor((Math.max(...xs) + 1) / 16); x++) for (let z = Math.floor((Math.min(...zs) - 1) / 16); z <= Math.floor((Math.max(...zs) + 1) / 16); z++) { const k = x * 1000 + z; (this.grilla.get(k) || this.grilla.set(k, []).get(k)).push(w); } }
   alumbrar(m, def) { // la vereda recibe el resplandor de vidrieras y carteles
     m.onBeforeCompile = s => { Object.assign(s.uniforms, { cA: { value: new THREE.Color(def.colA) }, cB: { value: new THREE.Color(def.colB) } }); s.vertexShader = 'varying vec3 vL;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;'); s.fragmentShader = 'varying vec3 vL;uniform vec3 cA,cB;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{float o=.5+.5*sin(vL.x*.022+sin(vL.z*.017)*2.);totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.10,.11,.17)+mix(mix(cA,vec3(1.,.55,.25),.5),mix(cB,vec3(.35,.45,1.),.4),o)*(.2+.13*cos(vL.x*.39+vL.z*.31)));}'); }; m.customProgramCacheKey = () => 'vereda';
   }
   get autos() { return this.barrio ? this.vida.autos.concat(this.barrio.autos) : this.vida.autos; }
   get peatones() { return this.barrio ? this.vida.gente.concat(this.barrio.gente) : this.vida.gente; }
-  mover() { const f = this.vida.flujo.at(this.t); f.forEach((c, i) => { const p = circuit(D, c.position, 2.85); this.vida.autos[i] = [p[0], p[2], p[3], c.half, p[1]]; }); }
+  mover() { if (this.aislado) return; const f = this.vida.flujo.at(this.t); f.forEach((c, i) => { const p = circuit(D, c.position, 2.85); this.vida.autos[i] = [p[0], p[2], p[3], c.half, p[1]]; }); }
   piso(x, z) { return this.pav && x > 61 && x < 1300 && z > -340 && z < 265 ? this.pav.surface(x, z) : suelo(x, z); }
   ocupado(x, z, h) {
     if (fuera(x, z)) return true; if (this.kit?.solid(x, z, h)) return true; if (this.contacto?.(x, z, h) || this.barrios?.solid(x, z, h, this.capas)) return true;
@@ -84,7 +98,7 @@ export class Calle {
     return false;
   }
   lugar(x, z) { // nombre de la calle o plaza
-    if (enCV(x, z) || (V && z < -331 && x < 62)) { if (Math.abs((x + 440) * 0.92 + (z - 55) * 0.39) < 48 && Math.abs((z - 55) * 0.92 - (x + 440) * 0.39) < 42 && z > 0) return 'Plaza Matriz'; let m = 1e9, n = 'Ciudad Vieja'; for (const c of V.nombres) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n.toLowerCase().replace(/^rbla/, 'rambla').replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase()); }
+    if (enCV(x, z) || (V && z < -331 && x < 62)) { if (!V.solo && Math.abs((x + 440) * 0.92 + (z - 55) * 0.39) < 48 && Math.abs((z - 55) * 0.92 - (x + 440) * 0.39) < 42 && z > 0) return 'Plaza Matriz'; let m = 1e9, n = V.solo ? 'Pocitos' : 'Ciudad Vieja'; for (const c of V.nombres) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n.toLowerCase().replace(/^rbla/, 'rambla').replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase()); }
     const b = (z + 0.079 * x) / 1.0031; if (x < 8 && x > -205 && Math.abs(b) < 62) return 'Plaza Independencia'; if (x > 352 && x < 462 && b < -12 && b > -105) return 'Plaza Fabini'; if (x > 612 && x < 728 && Math.abs(b) < 48) return 'Plaza Cagancha'; if (x > 0 && x < 1085 && Math.abs(b) < 13) return '18 de Julio'; if (x > 1085 && x < 1210 && b > 8 && b < 60) return 'Explanada municipal';
     let m = 900, n = 'Centro'; for (const c of this.calles) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n === 'Centro' ? n : n.toLowerCase().replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase());
   }
@@ -96,6 +110,7 @@ export class Calle {
   }
   camara(cam) { const c = this.cam; c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = cam.far; c.position.set(cam.position.x / E + OX, cam.position.y / E + OY, cam.position.z / E + OZ); c.quaternion.copy(cam.quaternion); c.projectionMatrix.copy(cam.projectionMatrix); c.matrix.compose(c.position, c.quaternion, c.scale); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert(); c.updateMatrixWorld = () => {}; this.fr.setFromProjectionMatrix(this.m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); return c; }
   tick(dt, cam) {
+    if (this.aislado) { const t = this.t += dt, c = this.camara(cam), B = this.barrio || this.sobre; this.gente.begin(this.eco, this.noche, t, false); if (this.barrio || !this.eco) B.tick(t, c, this.fr, this.eco, this.barrio ? this.vida.yo : null); else B.volar(t, c, this.fr); if (this.mb) this.mb.uniforms.t.value = t; return; }
     const t = this.t += dt, c = this.camara(cam), camb = this.clima.tick(t); this.aire.update(c, this.noche, true, camb);
     this.frentes(c, this.fr, this.noche, this.eco, true, true, this.movil, this.capas);
     if (this.libre) { this.pav.update(c, this.fr, this.movil, this.eco); this.kit.update(c, this.fr, this.movil, this.eco, true); this.kit.lights(t); this.vida.tick(t, c, { eco: this.eco, night: this.noche, field: this.clima.f, detail: this.gente }); this.barrio?.tick(t, c, this.fr, this.eco, this.vida.yo); this.mb.uniforms.t.value = t; return; }
