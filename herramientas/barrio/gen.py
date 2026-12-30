@@ -14,7 +14,14 @@ for f in J(CV+'base_urbana/ejes.geojson')['features']:
     g=f['geometry']
     for l in ([g['coordinates']] if g['type']=='LineString' else g['coordinates']):
         ejes.append(LineString([(e-o['este_m'],o['norte_m']-n) for e,n in (TR.transform(*q[:2]) for q in l)]));nom.append(str(f['properties'].get('nombre','')))
-te=STRtree(ejes)
+# costura norte: se suman sus calles y se rehacen sus edificios
+import norte
+PER=Polygon(J(CV+'reemplaza_centro.json')['poligono_suelo']).buffer(0);_L,EXT=norte.preparar(ejes,PER)
+for n_,l_ in _L:ejes.append(l_);nom.append(n_)
+te=STRtree(ejes);NOR=norte.edificios(EXT,PER,set(ED));PX=PER.union(EXT)
+for g_,h_,q_ in NOR:
+    y_=[norte.suelo_n(*k) for k in q_.exterior.coords];W.append([min(y_)-.5,float(np.median(y_))+h_,[list(k) for k in q_.exterior.coords[:-1]]]);cu.append([len(W)-1,g_,'base',q_.area]);c_=q_.representative_point()
+    ED[g_]=dict(gid=g_,nombre=None,zona='B',posicion_local=[c_.x,y_[0],c_.y],altura_modelo_m=h_)
 P=[orient(Polygon(w[2]).buffer(0)) if Polygon(w[2]).buffer(0).geom_type=='Polygon' else None for w in W];cuer={i:(g,t) for i,g,t,a in cu}
 I=[i for i in cuer if P[i] is not None and not P[i].is_empty];tr=STRtree([P[i] for i in I])
 fi=d['floor_info'];FL=np.array(d['floor']).reshape(fi['nz'],fi['nx'])/100.
@@ -25,10 +32,15 @@ else:
     A_=[t for t in terr if not any(k in t[0] for k in('agua','cordones','marcas','muro'))];o_=np.cumsum([0]+[len(t[1]) for t in A_]);PP=np.concatenate([t[1] for t in A_]);II=np.concatenate([t[2]+k for t,k in zip(A_,o_)])
     gx,gz=np.meshgrid(fi['x0']+4*np.arange(fi['nx']),fi['z0']+4*np.arange(fi['nz']));v_=alt(PP,II,np.c_[gx.ravel(),gz.ravel()]).reshape(FL.shape);FL=np.where(np.isnan(v_),FL,v_);np.save('/tmp/fl.npy',FL)
 def suelo(x,z):
+    if -272<x<108 and z<-290 and not PER.contains(Point(x,z)):return norte.suelo_n(x,z)
     u=min(max((x-fi['x0'])/4,0),fi['nx']-1.001);v=min(max((z-fi['z0'])/4,0),fi['nz']-1.001);i,j=int(u),int(v);a,b=u-i,v-j
     return (FL[j,i]*(1-a)+FL[j,i+1]*a)*(1-b)+(FL[j+1,i]*(1-a)+FL[j+1,i+1]*a)*b
 circ=LineString([(p[0],p[2]) for p in J(CV+'integracion/perfil_circuito.json')['xyz']])
 G=collections.defaultdict(lambda:[[],[],[]]);sec='';lod=0;FRE=[];LUZ=[];CART=[];CORN=[];stats=collections.Counter()
+for _j in range(fi['nz']):
+    for _i in range(fi['nx']):
+        _x,_z=fi['x0']+4*_i,fi['z0']+4*_j
+        if abs(_x+449.3)<12.6 and 444<_z<470 and (_z<455.2 or np.hypot(_x+449.3,_z-455.2)<14):FL[_j,_i]=max(FL[_j,_i],-12.95)
 def q(a,b,c,e,t,col,u=(0,1),v=(0,1)): # abajo-izq, abajo-der, arriba-der, arriba-izq
     X=G[sec,lod];X[0].append((a,b,c,e));k,r=t%8,t//8;m=.03
     U0,U1=(k+m+u[0]*(1-2*m))/8,(k+m+u[1]*(1-2*m))/8;V0,V1=(r+1-m-v[0]*(1-2*m))/8,(r+1-m-v[1]*(1-2*m))/8
@@ -287,7 +299,7 @@ for i in I:
             else:cubo(xx,zz,a,1,.7,ny,ny+.9,26,(210,210,206))
 sec='0v%d_%d'%(int(-1164//130),0)
 for lod in(0,1):capilla()
-lod=0;print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC)
+lod=0;escollera();print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC)
 # objetos modelados de la Plaza Matriz: se pasan al atlas del Centro
 M16={0:2,1:3,2:20,3:20,4:46,5:20,13:63,14:47,15:2};bol=[Polygon(W[k][2]).centroid for k,n_ in J(CV+'base_urbana/objetos.json') if n_=='bolardo'];det_=[]
 for m,q_ in zip(stream(CV),d['meta']):
@@ -360,11 +372,11 @@ for x,z,h,r in TOR:
     fq((x-.3,yy,z),(x+.3,yy,z),(x+.05,yy+16,z),(x-.05,yy+16,z),None,(255,70,80));fq((x,yy,z-.3),(x,yy,z+.3),(x,yy+16,z+.05),(x,yy+16,z-.05),None,(255,70,80))
 # peatones: lineas a lo largo de las veredas y peatonales
 from shapely.ops import linemerge
-LIN=[];muro=lambda x,z,r=.5:len(tr.query(Point(x,z),predicate='dwithin',distance=r))>0;obj=STRtree([Polygon(w[2]) for w in W[2893:]])
+LIN=[];muro=lambda x,z,r=.5:len(tr.query(Point(x,z),predicate='dwithin',distance=r))>0;obj=STRtree([Polygon(w[2]) for w in W[2893:len(W)-len(NOR)]])
 def tramo(l,s0,s1,off,lib):
     r=[];ini=None
     for s in np.arange(s0,s1+.01,1):
-        a,b=l.interpolate(max(0,s-.5)),l.interpolate(min(l.length,s+.5));dx,dz=b.x-a.x,b.y-a.y;n=np.hypot(dx,dz) or 1;p_=l.interpolate(s);x,z=p_.x-dz/n*off,p_.y+dx/n*off;ok=PER.contains(Point(x,z)) and not muro(x,z,lib) and not len(obj.query(Point(x,z),predicate='dwithin',distance=.7))
+        a,b=l.interpolate(max(0,s-.5)),l.interpolate(min(l.length,s+.5));dx,dz=b.x-a.x,b.y-a.y;n=np.hypot(dx,dz) or 1;p_=l.interpolate(s);x,z=p_.x-dz/n*off,p_.y+dx/n*off;ok=PX.contains(Point(x,z)) and not muro(x,z,lib) and not len(obj.query(Point(x,z),predicate='dwithin',distance=.7))
         if ok and ini is None:ini=(s,x,z)
         if (not ok or s>s1-1) and ini is not None:
             if ult[0]-ini[0]>10:r.append([round(float(v),1) for v in(ini[1],ini[2],ult[1],ult[2])])
@@ -415,7 +427,7 @@ def suave(R,cer=True,r=6.):
     g=LineString(R+[R[0]]) if cer else LineString(R);n=int(g.length);Q=np.array([g.interpolate(k*g.length/n).coords[0] for k in range(n)]);w=int(r)
     ker=np.hanning(2*w+3)[1:-1];ker/=ker.sum();E_=np.r_[Q[-w:],Q,Q[:w]] if cer else np.r_[[Q[0]]*w,Q,[Q[-1]]*w];return np.stack([np.convolve(E_[:,k],ker,'valid') for k in(0,1)],1)
 RUT=[]
-for ns in (['CERRITO','JUAN CARLOS GOMEZ','25 DE MAYO','ZABALA'],['25 DE MAYO','JUNCAL','RINCON','BARTOLOME MITRE'],['PIEDRAS','COLON','RBLA 25 DE AGOSTO DE 1825','JUAN CARLOS GOMEZ'],['BUENOS AIRES','BARTOLOME MITRE','RECONQUISTA','TREINTA Y TRES'],['WASHINGTON','MACIEL','25 DE MAYO','GUARANI'],['PIEDRAS','MACIEL','CERRITO','COLON'],['BUENOS AIRES','MISIONES','RECONQUISTA','ZABALA'],['BUENOS AIRES','BARTOLOME MITRE','RECONQUISTA','JUAN CARLOS GOMEZ'],['CERRITO','BARTOLOME MITRE','PIEDRAS','JUNCAL'],['PIEDRAS','ZABALA','RBLA 25 DE AGOSTO DE 1825','JUAN CARLOS GOMEZ'],['RECONQUISTA','ITUZAINGO','BUENOS AIRES','TREINTA Y TRES']):
+for ns in (['CERRITO','JUAN CARLOS GOMEZ','25 DE MAYO','ZABALA'],['25 DE MAYO','JUNCAL','RINCON','BARTOLOME MITRE'],['PIEDRAS','COLON','RBLA 25 DE AGOSTO DE 1825','JUAN CARLOS GOMEZ'],['BUENOS AIRES','BARTOLOME MITRE','RECONQUISTA','TREINTA Y TRES'],['WASHINGTON','MACIEL','25 DE MAYO','GUARANI'],['PIEDRAS','MACIEL','CERRITO','COLON'],['BUENOS AIRES','MISIONES','RECONQUISTA','ZABALA'],['BUENOS AIRES','BARTOLOME MITRE','RECONQUISTA','JUAN CARLOS GOMEZ'],['CERRITO','BARTOLOME MITRE','PIEDRAS','JUNCAL'],['PAYSANDU','FLORIDA','CERRO LARGO','CIUDADELA'],['PIEDRAS','ZABALA','RBLA 25 DE AGOSTO DE 1825','JUAN CARLOS GOMEZ'],['RECONQUISTA','ITUZAINGO','BUENOS AIRES','TREINTA Y TRES']):
     try:
         Q=suave(anillo(ns));mal=sum(muro(x,z,1.3) for x,z in Q);cruza=[k for k,o_ in enumerate(RUT) if LineString(o_).buffer(1.2).intersects(LineString(Q))]
         print(ns,'largo',len(Q),'contra muro',mal,'cruza',cruza)
@@ -431,6 +443,8 @@ RUT=[[[round(float(x),1),round(float(z),1)] for x,z in Q[::3]] for Q in RUT]
 NOM=[]
 for l,n in ejp:
     for s in np.arange(min(12,l.length/2),l.length,24):p_=l.interpolate(s);NOM.append([round(p_.x),round(p_.y),n])
+for s_ in np.arange(0,1.01,.04):NOM.append([round(-1500-712*s_),round(490+268*s_),'ESCOLLERA SARANDI'])
+NOM+=[[-449,455,'CUBO DEL SUR'],[-449,445,'CUBO DEL SUR'],[-606,-412,'LAS BOVEDAS'],[-596,-416,'LAS BOVEDAS']]
 out=[];tri=[0,0]
 for (k,ld),(p,u,c) in sorted(G.items()):
     if not p:continue
@@ -438,5 +452,5 @@ for (k,ld),(p,u,c) in sorted(G.items()):
     assert np.isfinite(p).all();tri[ld]+=len(ix);out.append((int(k[0]),k[1:],ld,p,np.round(u.reshape(-1,2)*65535).astype('u2'),c,ix))
 for n_,tt,U,col,nt in det_:
     ix=np.arange(len(tt)*3).reshape(-1,3);tri[0]+=len(ix);out.append((5,'v'+n_,0,tt.reshape(-1,3),np.round(U.reshape(-1,2)*65535).astype('u2'),np.clip(col,0,255).astype('u1').reshape(-1,3),ix))
-pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,rut=RUT,lin=LIN,nom=NOM,fl=FL,tor=TOR),open(os.environ.get('SAL','/tmp/cv.pkl'),'wb'))
+pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,rut=RUT,lin=LIN,nom=NOM,fl=FL,nor=[(W[len(W)-len(NOR)+k][0],W[len(W)-len(NOR)+k][1],W[len(W)-len(NOR)+k][2],g_) for k,(g_,_,_) in enumerate(NOR)],tor=TOR),open(os.environ.get('SAL','/tmp/cv.pkl'),'wb'))
 print('segundos',round(time.time()-T0),'fachadas',nf,'tri LOD0/1',tri,'mallas',len(out),'arboles',narb,'faroles',len(LUZ),'carteles',len(CART),'cornisas',len(CORN),'torres',len(TOR),'rutas',len(RUT),dict(stats))

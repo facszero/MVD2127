@@ -42,7 +42,7 @@ for arch in ('ciudad_vieja_terreno_calles.glb','integracion/referencias.glb'):
         s=np.floor(cen[:,0]/420).astype(int)*100+np.floor(cen[:,2]/420).astype(int)
         for q in np.unique(s):poner(3,'v'+k+str(q),0,p,None,cc.clip(0,255).astype('u1'),I[s==q])
 # lector del paquete del Centro
-C=json.load(open(OUT+'/mapa/centro.json'));B=np.frombuffer(gzip.decompress(base64.b64decode(C['b'])),'u1');k=0;TR=Transformer.from_crs(4326,32721,always_xy=True);o=ds['orig'];oc={q['gid'] for q in r['ocultar']};HU=[]
+C=json.load(open(OUT+'/mapa/centro.json'));B=np.frombuffer(gzip.decompress(base64.b64decode(C['b'])),'u1');k=0;TR=Transformer.from_crs(4326,32721,always_xy=True);o=ds['orig'];import norte;oc={q['gid'] for q in r['ocultar']}|{q[3] for q in D['nor']};HU=[]
 for f in J(CE+'base_urbana/huellas.geojson')['features']:
     if f['properties']['gid'] in oc:
         for q in ([f['geometry']['coordinates']] if f['geometry']['type']=='Polygon' else f['geometry']['coordinates']):HU.append(Polygon([(e-o['este_m'],o['norte_m']-n) for e,n in (TR.transform(*a[:2]) for a in q[0])]).buffer(.3,join_style='mitre'))
@@ -56,7 +56,7 @@ for mi,(zo,cl,lo,n,m,oo,A,uv) in enumerate(C['meta']):
     col=(np.cumsum(B[k:k+3*n].reshape(3,n).astype(np.int64),1)&255).T;k+=3*n
     z=B[k:k+m].astype(np.int64)|(B[k+m:k+2*m].astype(np.int64)<<8)|(B[k+2*m:k+3*m].astype(np.int64)<<16);k+=3*m;I=np.cumsum(un(z)).reshape(-1,3)
     p=(np.array(oo)+q*np.array(A)/65535)/E+OFF
-    if zo not in(1,2,3,4,5,7) or p[:,0].min()>-100:continue
+    if zo not in(1,2,3,4,5,7) or p[:,0].min()>62:continue
     T=p[I];cen=T.mean(1)
     if zo==3:
         ins=contains_xy(PER,T[:,:,0],T[:,:,2]);todo=ins.all(1);cerca=np.zeros(len(T),bool);bd=PER.boundary;prepare(bd)
@@ -133,9 +133,10 @@ for i in range(40,len(S),230):
 json.dump({'carteles':[[k,*g(x,y,z),round(s*E,1),round(ry,3),i] for k,x,y,z,s,ry,i in D['cart']],'cornisas':[[*g(*c[:3]),*g(*c[3:6]),c[6]] for c in D['corn']],'holos':H},open(OUT+'/mapa/cv2.json','w'),separators=(',',':'))
 # manejo libre: suelo fino, muros, perímetro común, peatones, tránsito y nombres
 wc=J(CE+'fuente_visor/dsF.json')['walls'];qui=[i for i,w in enumerate(wc) if Polygon(w[2]).buffer(0).area and Polygon(w[2]).buffer(0).intersection(UH).area/Polygon(w[2]).buffer(0).area>.6]
-ob=J(CV+'base_urbana/objetos.json');tr2=LineString([(p[0],p[2]) for p in ds['traj']]);mu=[w for w in ds['walls'][:2893]]+[ds['walls'][i] for i,n in ob if n in('estanque','fuente','banco','farol') and Polygon(ds['walls'][i][2]).distance(tr2)>2.3]
-bor=unary_union([box(-330,-331,1292,258),PER.buffer(-1.2)]).buffer(.01);bor=bor if bor.geom_type=='Polygon' else max(bor.geoms,key=lambda q:q.area);bor=Polygon(bor.exterior).simplify(.6)
-TIL={'SARANDI':'SARANDÍ','RINCON':'RINCÓN','PEREZ CASTELLANO':'PÉREZ CASTELLANO','JUAN CARLOS GOMEZ':'JUAN CARLOS GÓMEZ','BARTOLOME MITRE':'BARTOLOMÉ MITRE','ITUZAINGO':'ITUZAINGÓ','COLON':'COLÓN','GUARANI':'GUARANÍ','SOLIS':'SOLÍS','FRANCISCO DE ALZAIBAR':'ALZÁIBAR','YACARE':'YACARÉ','CIRCUNVALACION DURANGO':'PLAZA ZABALA','CAMACUA':'CAMACUÁ','PARANA':'PARANÁ','RBLA 25 DE AGOSTO DE 1825':'RBLA 25 DE AGOSTO','RBLA FRANKLIN D ROOSEVELT':'RBLA ROOSEVELT','ING JUAN MONTEVERDE':'JUAN MONTEVERDE'}
+ob=J(CV+'base_urbana/objetos.json');tr2=LineString([(p[0],p[2]) for p in ds['traj']]);mu=[w for w in ds['walls'][:2893]]+[list(q[:3]) for q in D['nor']]+[ds['walls'][i] for i,n in ob if n in('estanque','fuente','banco','farol') and Polygon(ds['walls'][i][2]).distance(tr2)>2.3]
+EJC=[LineString([norte._l(q) for q in l]) for f in J(CV+'base_urbana/ejes.geojson')['features'] for l in ([f['geometry']['coordinates']] if f['geometry']['type']=='LineString' else f['geometry']['coordinates'])]
+bor=unary_union([box(-330,-331,1292,258),PER.buffer(-1.2),norte.preparar(EJC,PER)[1]]).buffer(.01);bor=bor if bor.geom_type=='Polygon' else max(bor.geoms,key=lambda q:q.area);bor=Polygon(bor.exterior).simplify(.6)
+TIL={'ESCOLLERA SARANDI':'ESCOLLERA SARANDÍ','LAS BOVEDAS':'LAS BÓVEDAS','SARANDI':'SARANDÍ','RINCON':'RINCÓN','PEREZ CASTELLANO':'PÉREZ CASTELLANO','JUAN CARLOS GOMEZ':'JUAN CARLOS GÓMEZ','BARTOLOME MITRE':'BARTOLOMÉ MITRE','ITUZAINGO':'ITUZAINGÓ','COLON':'COLÓN','GUARANI':'GUARANÍ','SOLIS':'SOLÍS','FRANCISCO DE ALZAIBAR':'ALZÁIBAR','YACARE':'YACARÉ','CIRCUNVALACION DURANGO':'PLAZA ZABALA','CAMACUA':'CAMACUÁ','PARANA':'PARANÁ','PAYSANDU':'PAYSANDÚ','RBLA 25 DE AGOSTO DE 1825':'RBLA 25 DE AGOSTO','RBLA FRANKLIN D ROOSEVELT':'RBLA ROOSEVELT','ING JUAN MONTEVERDE':'JUAN MONTEVERDE'}
 R1=lambda L:[[round(float(x),1),round(float(z),1)] for x,z in L]
-json.dump({'fi':fi,'suelo':base64.b64encode(np.round(FL*100).astype('<i2').tobytes()).decode(),'muros':[[round(w[0],1),round(w[1],1),[[round(x,2),round(z,2)] for x,z in w[2]]] for w in mu],'quitarMuros':qui,'quitar':quitar,'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b,TIL.get(n,n)] for a,b,n in D['nom']],'traj':[[round(p[0],1),round(p[2],1)] for p in ds['traj']]},open(OUT+'/calle/cv.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump({'fi':fi,'suelo':base64.b64encode(np.round(FL*100).astype('<i2').tobytes()).decode(),'norte':{'x0':norte.G0[0],'z0':norte.G0[1],'nx':norte.G0[2],'nz':norte.G0[3],'b':base64.b64encode(np.round(norte.FN*100).astype('<i2').tobytes()).decode()},'muros':[[round(w[0],1),round(w[1],1),[[round(x,2),round(z,2)] for x,z in w[2]]] for w in mu],'quitarMuros':qui,'quitar':quitar,'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b,TIL.get(n,n)] for a,b,n in D['nom']],'traj':[[round(p[0],1),round(p[2],1)] for p in ds['traj']]},open(OUT+'/calle/cv.json','w'),separators=(',',':'),ensure_ascii=False)
 print('muros',len(mu),'quitados',len(qui),'borde',len(bor.exterior.coords),bor.bounds,[ (f,round(os.path.getsize(OUT+'/'+f)/1e6,2)) for f in('mapa/cv.json','mapa/cv2.json','calle/cv.json','js/cv.js')],'holos',len(H),'pista',round(L*E))

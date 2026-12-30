@@ -10,7 +10,7 @@ export class Barrio {
   constructor(V, suelo, elenco) {
     this.suelo = suelo; this.elenco = elenco; this.autos = []; this.gente = []; this.bola = new THREE.Sphere(); this.t = null;
     // separación pareja y velocidad propia por anillo: las distancias se cuidan de paragolpes a paragolpes
-    let id = 0; this.rutas = V.rutas.map((P, r) => { const n = P.length, S = [0]; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; S.push(S[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = S[n], q = Math.max(2, Math.round(L / 62)), F = Array.from({ length: q }, (_, i) => { const k = id++, kind = carModel(k * 5 + r); return { k, kind, half: LARGO[kind] / 2, at: L * i / q, v: 7 }; }); return { P, S, L, F, v: r > 7 ? 11 : 6.5 + r % 3 * 0.6 }; });
+    let id = 0; this.rutas = V.rutas.map((P, r) => { const n = P.length, S = [0]; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; S.push(S[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = S[n], q = Math.max(2, Math.round(L / 62)), F = Array.from({ length: q }, (_, i) => { const k = id++, kind = carModel(k * 5 + r); return { k, kind, half: LARGO[kind] / 2, at: L * i / q, v: 7 }; }); return { P, S, L, F, v: r > 8 ? 11 : 6.5 + r % 3 * 0.6 }; });
     this.lineas = V.lineas.map(([x, z, X, Z], i) => { const l = Math.hypot(X - x, Z - z); return { x, z, dx: (X - x) / l, dz: (Z - z) / l, l, cx: (x + X) / 2, cz: (z + Z) / 2, n: l > 42 ? 2 : 1, i }; });
     this.aereo = { P: V.traj, n: 8 }; for (const r of this.rutas) for (const c of r.F) this.autos[c.k] = this.poner(r, c);
   }

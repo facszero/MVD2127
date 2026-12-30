@@ -16,14 +16,16 @@ export const E = 1.3, OX = 450, OY = -21.2, OZ = -280; // escala y origen, en me
 export const LIM = [-330, 1292, -331, 258]; // caja que contiene el perímetro; crece cuando se carga Ciudad Vieja
 export const aJuego = (x, y, z, o = new THREE.Vector3()) => o.set((x - OX) * E, (y - OY) * E, (z - OZ) * E);
 const F = THREE.MathUtils.clamp, L = THREE.MathUtils.lerp;
-let D = null, T = null, V = null, BOR = null, FC = null;
+let D = null, T = null, V = null, BOR = null, FC = null, FN = null;
 const enPol = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) d = !d; } return d; };
-export const enCV = (x, z) => !!V && x < -100 && enPol(V.pol, x, z), fuera = (x, z) => x < LIM[0] || x > LIM[1] || z < LIM[2] || z > LIM[3] || (x < -320 && !enPol(BOR, x, z)), datosCV = () => V;
+export const enCV = (x, z) => !!V && x < -100 && enPol(V.pol, x, z), fuera = (x, z) => x < LIM[0] || x > LIM[1] || z < LIM[2] || z > LIM[3] || (!!BOR && !(x > -320 && z > -331 && z < 258) && !enPol(BOR, x, z)) /* dentro del Centro no hace falta mirar el polígono */, datosCV = () => V;
 const pedir = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
-export async function prepararCalle(libre, cv) { if (cv) { V ||= await pedir('calle/cv.json', r => r.json()); FC ||= new Int16Array(Uint8Array.from(atob(V.suelo), c => c.charCodeAt(0)).buffer); BOR = V.borde; const xs = BOR.map(p => p[0]), zs = BOR.map(p => p[1]); LIM.splice(0, 4, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)); } D ||= await pedir('calle/datos.json', r => r.json()); if (libre) T ||= await pedir('calle/terreno.json', async r => Uint8Array.from(atob((await r.json()).b), c => c.charCodeAt(0)).buffer); }
+export async function prepararCalle(libre, cv) { if (cv) { V ||= await pedir('calle/cv.json', r => r.json()); const i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer); FC ||= i16(V.suelo); FN ||= i16(V.norte.b); BOR = V.borde; const xs = BOR.map(p => p[0]), zs = BOR.map(p => p[1]); LIM.splice(0, 4, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)); } D ||= await pedir('calle/datos.json', r => r.json()); if (libre) T ||= await pedir('calle/terreno.json', async r => Uint8Array.from(atob((await r.json()).b), c => c.charCodeAt(0)).buffer); }
 
+const grilla = (G, f, p, x, z) => { const u = F((x - f.x0) / p, 0, f.nx - 1.01), v = F((z - f.z0) / p, 0, f.nz - 1.01), i = Math.floor(u) + f.nx * Math.floor(v); return L(L(G[i], G[i + 1], u % 1), L(G[i + f.nx], G[i + f.nx + 1], u % 1), v % 1) / 100 + 0.17; };
 export function suelo(x, z) { // altura del terreno, con la cubierta de Plaza Independencia
-  if (enCV(x, z)) { const f = V.fi, u = F((x - f.x0) / f.paso, 0, f.nx - 1.01), v = F((z - f.z0) / f.paso, 0, f.nz - 1.01), i = Math.floor(u) + f.nx * Math.floor(v); return L(L(FC[i], FC[i + 1], u % 1), L(FC[i + f.nx], FC[i + f.nx + 1], u % 1), v % 1) / 100 + 0.17; }
+  if (enCV(x, z)) return grilla(FC, V.fi, V.fi.paso, x, z);
+  if (FN && z < -340 && x < 105) return grilla(FN, V.norte, 4, x, z); // calles al norte del Centro
   const a = (x - 0.079 * z) / 1.003116, b = (-z - 0.079 * x) / 1.003116, qx = Math.max(Math.abs(a + 96) - 70, 0), qz = Math.max(Math.abs(b - 0.4) - 29, 0), u = F((x + 360) / 4, 0, 419.99), v = F((z + 360) / 4, 0, 159.99), i = Math.floor(u) + 421 * Math.floor(v), A = D.floor;
   const t = L(L(A[i], A[i + 1], u % 1), L(A[i + 421], A[i + 422], u % 1), v % 1) / 100 + 0.17, d = Math.hypot(qx, qz); if (d >= 18.9) return t;
   let h = 0.37 - 0.000456 * (b - 0.5) ** 2; if ((Math.abs(a + 147) < 27 || Math.abs(a + 43) < 27) && Math.abs(Math.abs(b) - 22) < 9) h += 0.22; return d > 16.6 ? L(h, t, (d - 16.6) / 2.3) : h;
@@ -82,7 +84,7 @@ export class Calle {
     return false;
   }
   lugar(x, z) { // nombre de la calle o plaza
-    if (enCV(x, z)) { if (Math.abs((x + 440) * 0.92 + (z - 55) * 0.39) < 48 && Math.abs((z - 55) * 0.92 - (x + 440) * 0.39) < 42 && z > 0) return 'Plaza Matriz'; let m = 1e9, n = 'Ciudad Vieja'; for (const c of V.nombres) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n.toLowerCase().replace(/^rbla/, 'rambla').replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase()); }
+    if (enCV(x, z) || (V && z < -331 && x < 62)) { if (Math.abs((x + 440) * 0.92 + (z - 55) * 0.39) < 48 && Math.abs((z - 55) * 0.92 - (x + 440) * 0.39) < 42 && z > 0) return 'Plaza Matriz'; let m = 1e9, n = 'Ciudad Vieja'; for (const c of V.nombres) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n.toLowerCase().replace(/^rbla/, 'rambla').replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase()); }
     const b = (z + 0.079 * x) / 1.0031; if (x < 8 && x > -205 && Math.abs(b) < 62) return 'Plaza Independencia'; if (x > 352 && x < 462 && b < -12 && b > -105) return 'Plaza Fabini'; if (x > 612 && x < 728 && Math.abs(b) < 48) return 'Plaza Cagancha'; if (x > 0 && x < 1085 && Math.abs(b) < 13) return '18 de Julio'; if (x > 1085 && x < 1210 && b > 8 && b < 60) return 'Explanada municipal';
     let m = 900, n = 'Centro'; for (const c of this.calles) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n === 'Centro' ? n : n.toLowerCase().replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase());
   }

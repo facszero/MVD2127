@@ -16,3 +16,5 @@ Viste los volúmenes medidos de un barrio con fachadas, medianeras, azoteas, far
 En el juego: `js/calle/barrio.js` mueve tránsito y peatones, `js/calle/calle.js` junta los dos suelos y el perímetro, `js/ciudad.js` carga la lista `mapas` de cada circuito.
 
 `hitos.py` tiene los edificios emblemáticos hechos a mano: una función por edificio, registrada con su `gid`. `gen.py` la ejecuta en lugar de la fachada genérica. La torre del Correo está corrida 3,6 m hacia adentro porque la pista pasa a su altura.
+
+`norte.py` une Cerrito y Piedras con el Centro: define el área por Paysandú, Cerro Largo, Florida y Andes, su grilla de suelo (sale del paquete del Centro) y los edificios de esa zona, que `gen.py` vuelve a vestir y `pack.py` oculta en el Centro.

@@ -396,3 +396,101 @@ def capilla(): # Capilla de la Caridad, sobre Maciel, delante del muro del hospi
     m=L/2;C.caja(m-2,m+2,yt+1.2,yt+5.4,.5,c,n0=-.7)
     for x in(-.9,.9):arco(C,m+x,yt+2.3,yt+3.7,.5,2,(70,80,88),.55,aro=cl)
     fronton(C,m-2.2,m+2.2,yt+5.4,1.2,.6,-.7,cl);C.caja(m-.07,m+.07,yt+6.5,yt+8.5,.06,(60,60,60));C.caja(m-.55,m+.55,yt+7.6,yt+7.74,.06,(60,60,60))
+# ---------- segunda tanda: coloniales de la rambla portuaria, Santos, AEBU y Castro
+from shapely.ops import unary_union as _uu
+def junto(g):
+    u=_uu([P[j].buffer(.06,join_style=2) for j in I if cuer[j]==(g,'base')]).buffer(-.05,join_style=2)
+    if u.geom_type!='Polygon':u=max(u.geoms,key=lambda k:k.area)
+    return orient(Polygon(u.exterior).simplify(.2)),[orient(Polygon(k)) for k in u.interiors if Polygon(k).area>5]
+def patios(p,L,y):return [(h.simplify(.2),y) for h in L if p.buffer(-.4).contains(h)]
+def piedra(C,x0,x1,y0,y1,c,n=0,t=3):pared(C,x0,x1,y0,y1,t,c,n)
+@hito(185596523)
+def ximenez(p,i,e):
+    p,H=junto(185596523);yr=ref(p);c=hx('f3f0e6');S=dict(c=c,cl=hx('fdfbf4'),tb=48,mod=3.5,pisos=[(4.7,'r',1.25,(.06,.66),{'v':46,'cv':(74,104,86)}),(4.6,'r',1.2,(.04,.66),{'bal':1,'v':12}),(.5,None,0,(0,1))],corn=.35,rem='.55')
+    Z,_=cuerpo(p,i,-8.9,S,yr=yr,rc=(176,168,154),hu=patios(p,H,yr+.3));C=hacia(Z,-.35,-1);C.r4(C.L/2-1.2,C.L/2+1.2,yr,yr+3.7,46,hx('4b6b56'),.09);C.caja(C.L/2-1.5,C.L/2+1.5,yr+3.7,yr+4,.3,S['cl'])
+    M=_rot(_box(-592.6,-387.6,-587.2,-382.2),-21);bloque(M,-8.9,-4.4,dict(c=c,cl=S['cl'],mod=2.6,pisos=[(1,'r',1.1,(.3,.78),{'v':20})],corn=.3,rem='.5')) # mirador
+@hito(185608821)
+def lecocq(p,i,e):
+    p,H=junto(185608821);yr=ref(p);c=hx('eeebe0');S=dict(c=c,cl=hx('fbf9f1'),tb=48,mod=3.6,pisos=[(4.6,'r',1.25,(.05,.68),{'v':46,'cv':(150,104,70)}),(4.5,'r',1.2,(.04,.68),{'bal':1,'v':12}),(.5,None,0,(0,1))],corn=.35,rem='.5')
+    cuerpo(p,i,-8.8,S,yr=yr,rc=(150,92,72),hu=patios(p,H,yr+.3))
+@hito(185608841)
+def covicivi(p,i,e):
+    p,H=junto(185608841);yr=ref(p);c=hx('f0efe8');S=dict(c=c,cl=hx('fcfbf6'),tb=48,mod=3.5,pisos=[(4.6,'r',1.3,(.05,.7),{'v':20}),(3.9,'r',1.2,(.04,.7),{'bal':1,'v':12}),(3.5,'r',1.2,(.04,.72),{'corr':48,'v':12}),(.4,None,0,(0,1))],corn=.3,rem='.5')
+    cuerpo(p,i,-6,S,yr=yr,rc=(168,92,70),hu=patios(p,H,yr+.3))
+@hito(185680854)
+def apostadero(p,i,e):
+    yr=ref(p);c=hx('e3ddcc');cl=hx('efeadb');S=dict(c=c,cl=cl,mod=4.6,pisos=[(5.2,None,0,(0,1)),(3.2,'r',1.0,(.2,.66),{'v':20})],corn=.45,rem='.4');Z,_=cuerpo(p,i,-5.8,S,yr=yr);C=hacia(Z,1,-.38);L=C.L
+    for x,r in((L*.28,1.5),(L*.56,1.75)):arco(C,x,yr,yr+2.7,r,46,hx('4a4034'),.1,aro=cl,ra=.35)
+    arco(C,L*.83,yr+1,yr+2.7,1.1,2,osc(c,.86),.05,aro=cl,ra=.2);C.r4(L*.1,L*.16,yr,yr+2.6,46,hx('5a4a3a'),.07);fronton(C,L*.56-2.6,L*.56+2.6,-5.4,1.5,.2,-.6,cl);C.caja(0,L,yr+4.9,yr+5.2,.18,cl)
+@hito(185609158)
+def santos(p,i,e):
+    p=orient(Polygon([(-1156.7,-284.5),(-1138.0,-238.2),(-1114.4,-247.8),(-1133.0,-294.0)]));yr=ref(p);c=hx('b9b7ae');cl=hx('cbc9c0');S=dict(c=c,cl=cl,mod=4.2,pisos=[(4.9,'a',1.9,(.02,.8),{'t':1,'c':hx('a8a59a'),'v':46,'cv':(92,84,74)}),(4.3,'a',1.15,(.24,.76),{'v':20}),(4.1,'a',1.15,(.22,.76),{'v':20}),(.7,None,0,(0,1))],pil=(1,3,.5,.14,2),corn=.4,rem='.9',fp=.28)
+    Z,_=cuerpo(p,i,-4.4,S,yr=yr,rc=(170,170,168));C=hacia(Z,-.38,-1);L=C.L;m=L/3;D=max(k.L for k in Z)
+    for k in range(3):dosaguas(C,.5+k*(L-1)/3,.5+(k+1)*(L-1)/3,-.7,-D+.7,-4.3,-2.7 if k==1 else -3.1,hx('c9cbc8'),5)
+    bloque(rect(C,L*.42,L*.62,0,4.2),yr-.5,-10.4,dict(c=c,cl=cl,mod=2.6,pisos=[(1,'a',1.4,(.02,.6),{'t':1,'v':46,'cv':(92,84,74)})],corn=.3,rem='.6'))
+@hito(185790073)
+def bovedas(p,i,e): # resto de la muralla: sillería, tres huecos chicos y cubierta de bóvedas
+    yr=ref(p);c=hx('a59b86');y1=-13.1;co=list(p.simplify(.4).exterior.coords);Z=[Cara(a,b) for a,b in zip(co,co[1:]) if np.hypot(a[0]-b[0],a[1]-b[1])>1]
+    for K in Z:
+        piedra(K,0,K.L,yr-.5,y1,c);K.caja(-.1,K.L+.1,y1-.2,y1+.35,.18,osc(c,.92),3)
+    C=hacia(Z,1,.5);L=C.L;D=p.area/L
+    for C,x,h,w in[(K,K.L*u,h,w) for K in Z if K.L>8 for u,h,w in((.5,2.6,.75),(.2,1.3,.4),(.8,1.3,.4))]:C.r4(x-w,x+w,yr+(0 if h>2 else 1.4),yr+(0 if h>2 else 1.4)+h,2,(30,28,26),.05);C.caja(x-w-.25,x+w+.25,yr+(0 if h>2 else 1.4)+h,yr+(0 if h>2 else 1.4)+h+.35,.1,osc(c,1.12),3)
+    C=hacia(Z,1,.5)
+    for k in range(3):dosaguas(C,.3+k*(L-.6)/3,.3+(k+1)*(L-.6)/3,-.3,-D+.3,y1,y1+.95,osc(c,.95),3,cur=True)
+    if lod==0:
+        g_=np.random.default_rng(5) # yuyos que crecen en la piedra
+        for _ in range(9):x=g_.uniform(1,L-1);y=g_.uniform(y1-.8,y1+.3);C.r4(x-.45,x+.45,y,y+.6,56,(210,235,190),.22)
+@hito(185766862)
+def aebu(p,i,e): # ladrillo visto en bandejas horizontales
+    c=hx('d9b9a6');cl=hx('d6cdbd');yr=ref(p);F=lambda n:dict(c=c,cl=cl,tm=4,mod=5.6,faja=1,fp=.75,pisos=[(3.3,'r',5.0,(.36,.84),{'t':4,'c':c,'v':16,'marco':0,'alf':0})]*n,rem='1.0',corn=0)
+    q_=orient(p.simplify(.3));A=q_.intersection(_box(-344,200,-250,400));R_=q_.difference(_box(-344,200,-250,400).buffer(.02));B=R_.intersection(_box(-420,279,-344,400));V=R_.difference(B.buffer(.02))
+    for a,y,n in((A,5.3,3),(B,5.3,3),(V,-3.8,1)):
+        if a.is_empty:continue
+        a=a if a.geom_type=='Polygon' else max(a.geoms,key=lambda k:k.area);bloque(a,yr-1.8,y,F(n))
+    bloque(_box(-366,284,-347,291),5.3,8.4,F(1));bloque(_rot(_box(-352.6,289.5,-348.4,299),12),5.3,14,liso(c,4,tm=4),med=False)
+@hito(185779422)
+def castro(p,i,e):
+    c=hx('d9d2bf');cl=hx('e8e2d2');S=dict(c=c,cl=cl,tb=7,mod=4.1,pisos=[(5.8,'r',1.7,(.02,.8),{'t':1,'v':46,'cv':(112,84,62)}),(6.0,'a',2.7,(.05,.84),{'v':20,'corr':7}),(1.0,None,0,(0,1))],pil=(1,2,.5,.3,2),corn=.8,rem='bal');cuerpo(p,i,9,S)
+CUB=(-449.3,455.2,12.4)
+def sueltos(): # hitos que no son edificios
+    global sec
+    sec='0v-3_2' # Cubo del Sur: explanada de piedra que avanza sobre el río
+    x,z,r=CUB;ps=hx('b8a887');yt=-12.95;N=20 if lod==0 else 10;A=[(x+r*np.cos(t),z+r*np.sin(t)) for t in np.linspace(0,np.pi,N+1)];po=orient(Polygon(A+[(x-r,441.5),(x+r,441.5)]))
+    for a,b in zip(po.exterior.coords,po.exterior.coords[1:]):
+        K=Cara(a,b);pi_=max(1,round(K.L/3.2))
+        for k in range(pi_):
+            for j in range(3):K.r4(K.L*k/pi_,K.L*(k+1)/pi_,-22+3.02*j,-22+3.02*(j+1),3,osc(ps,.62 if j==0 else .84+.06*j))
+        m=((a[0]+b[0])/2,(a[1]+b[1])/2)
+        if m[1]>446 or m[1]>441.6:
+            alto=1.75 if m[0]>x+2 and m[1]>450 else .85;K.caja(0,K.L,yt,yt+alto,0,osc(ps,1.04),3,n0=-.85);K.r4(0,0,0,0,2,ps);C2=Cara(K.p(0,0,-.85)[::2],K.p(K.L,0,-.85)[::2]);C2.r4(0,C2.L,yt,yt+alto,3,ps)
+    techo(po,yt,osc(ps,1.05));rev(x,z,[(6.6,yt),(6.6,yt+.38),(6.0,yt+.38),(6.0,yt+.1),(.05,yt+.12)],hx('9c6f58'),N//2*2,63)
+    if lod==0:
+        for t in np.linspace(.15,1.35,6):cubo(x+(r-.45)*np.cos(t),z+(r-.45)*np.sin(t),t,1.1,.5,yt+1.75,yt+2.3,3,osc(ps,1.05)) # merlones
+    # monumento a Hernandarias, frente a Las Bóvedas
+    sec='0v-4_-2';x,z=-594,-424.5;y=suelo(x,z);gr=hx('a7a196');br=hx('4a5850');cubo(x,z,-.35,5.4,3.6,y-.2,y+.3,63,gr,63);cubo(x,z,-.35,2.2,1.8,y+.3,y+2.3,1,gr)
+    for a,b,c_,d,e_,f in((-.16,0,.24,.3,2.3,3.3),(.16,.1,.24,.3,2.3,3.3),(0,0,.62,.42,3.2,4.1),(0,0,.95,.6,2.9,3.9),(0,.03,.27,.29,4.12,4.5),(0,.03,.6,.5,4.45,4.53)):cubo(x+a,z+b,-.35,c_,d,y+e_,y+f,2,br)
+    # Escollera Sarandí: bloques de granito, faroles y farola roja en la punta
+    E0,E1=(-1478,484.5),(-2212,757);l=LineString([E0,E1]);g_=np.random.default_rng(1899);dx,dz=(E1[0]-E0[0])/l.length,(E1[1]-E0[1])/l.length;nn=np.array([-dz,dx])
+    if (l.interpolate(100).y+nn[1])<l.interpolate(100).y:nn=-nn # nn apunta al río abierto (sur)
+    return l,nn,g_,(dx,dz)
+def escollera():
+    global sec
+    for lod_ in(0,1):
+        globals()['lod']=lod_;sec='0v-4_2';l,nn,g_,t_=sueltos();a=np.arctan2(t_[1],t_[0]);n=0
+        for s in np.arange(4,l.length+6,3.3 if lod_==0 else 7):
+            p_=np.array(l.interpolate(min(s,l.length)).coords[0]);
+            if s>l.length:p_=p_+np.array(t_)*(s-l.length)
+            dist=0
+            while dist<16 and PER.contains(Point(*(p_+nn*(dist+.5)))):dist+=.5
+            sec='0v%d_%d'%(int(p_[0]//130),int(p_[1]//200))
+            for f in range(2):
+                q_=p_+nn*(dist-.4+f*2.3)+np.array(t_)*g_.uniform(-.8,.8);w=g_.uniform(1.9,3.1)*(1 if lod_==0 else 1.9);gz_=int(g_.uniform(96,150));y=suelo(*(p_+nn*max(0,dist-1.5)));cubo(q_[0],q_[1],g_.uniform(0,3),w,w*.8,-23,y+(.55 if f==0 else -1.1)+g_.uniform(-.25,.35),41,(gz_,gz_-4,gz_-12));n+=1
+        for s in np.arange(20,l.length-10,42): # faroles del paseo
+            p_=np.array(l.interpolate(s).coords[0]);q_=p_+nn*1.2;y=suelo(*q_)
+            if not PER.buffer(-1).contains(Point(*q_)):continue
+            sec='0v%d_%d'%(int(q_[0]//130),int(q_[1]//200));rev(q_[0],q_[1],[(.16,y),(.09,y+.6),(.06,y+4.6)],hx('2f3a3c'),5);cubo(q_[0],q_[1],a,.42,.42,y+4.6,y+5.2,29,(255,240,205));cubo(q_[0],q_[1],a,.6,.6,y+5.2,y+5.3,2,hx('2f3a3c'))
+        p_=np.array(l.interpolate(l.length-7).coords[0])+nn*1.5;x,z=p_;y=suelo(x,z);sec='0v%d_%d'%(int(x//130),int(z//200));N=12 if lod_==0 else 6;ro=hx('b8403a')
+        rev(x,z,[(2.2,y-.3),(2.2,y+1.1),(1.5,y+1.1),(1.15,y+1.5)],hx('c9c4b8'),N);rev(x,z,[(.5,y+1.4),(.36,y+9.2)],ro,N);rev(x,z,[(1.25,y+9.2),(1.25,y+9.45),(.3,y+9.45)],hx('dcd8ce'),N);rev(x,z,[(.5,y+9.45),(.5,y+10.7)],(255,214,190),N,29);rev(x,z,[(.7,y+10.7),(.3,y+11.3),(.04,y+12.6)],ro,N)
+        if lod_==0:
+            for k in range(8):t=k*np.pi/4;cubo(x+1.18*np.cos(t),z+1.18*np.sin(t),0,.06,.06,y+9.45,y+10.35,2,hx('dcd8ce'))
+    globals()['lod']=0
