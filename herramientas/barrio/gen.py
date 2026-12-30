@@ -160,12 +160,19 @@ def techo(p,y1,rc):
     X=G[sec,lod]
     for s in cdt(p).geoms:
         a,b,f=orient(s).exterior.coords[:3];uv=[((1+.1+.8*((k[0]*.31)%1))/8,(5+.1+.8*((k[1]*.31)%1))/8) for k in(a,b,f)];pt=[(k[0],y1,k[1]) for k in(f,b,a)];X[0].append((*pt,pt[2]));X[1].append((*uv,uv[2]));X[2].append((rc,)*4)
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'hitos.py')).read(),'hitos.py','exec'));HEC=set()
 traj=LineString([(p[0],p[2]) for p in d['traj']]);PEAT=[l for l,n in zip(ejes,nom) if n in('PEREZ CASTELLANO','BACACAY')]+[traj]
 NEON=('SARANDI','PEREZ CASTELLANO','25 DE MAYO','RINCON','BUENOS AIRES','BACACAY','CERRITO','JUAN CARLOS','CIUDADELA','PIEDRAS','ITUZAINGO','RECONQUISTA')
 nf=0;bajo_circ=lambda pt:circ.distance(pt)<15
 for i in I:
     g,t=cuer[i];e=ED[g]
     if g in det:continue
+    if g in H_: # emblemático hecho a mano: una sola vez, con el cuerpo principal
+        if t=='base' and g not in HEC:
+            i=max((j for j in I if cuer[j]==(g,'base')),key=lambda j:P[j].area);HEC.add(g);x,_,zz=e['posicion_local'];sec='0v%d_%d'%(int(x//130),int(zz//200))
+            for lod in(0,1):rn=np.random.default_rng(g%99991);H_[g](orient(P[i].simplify(.12)),i,e)
+            lod=0
+        continue
     y0,y1=W[i][0],W[i][1];p=P[i].simplify(.12)
     if p.geom_type!='Polygon' or p.area<1:continue
     p=orient(p);rn=np.random.default_rng(zlib.crc32(str(g).encode()));z=e['zona'];x,_,zz=e['posicion_local'];nm=e.get('nombre') or '';sec=('2' if z=='C' else '0')+'v%d_%d'%(int(x//130),int(zz//200));lod=0
@@ -278,6 +285,9 @@ for i in I:
                 rev(xx,zz,[(r,y),(r,y+hh),(.01,y+hh+.2)],cc,8)
             elif u<.85:cubo(xx,zz,a,rn.uniform(2.2,3.2),rn.uniform(2,2.8),ny,ny+2.4,0,osc(c,.85),41,hx('8d8a85'))
             else:cubo(xx,zz,a,1,.7,ny,ny+.9,26,(210,210,206))
+sec='0v%d_%d'%(int(-1164//130),0)
+for lod in(0,1):capilla()
+lod=0;print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC)
 # objetos modelados de la Plaza Matriz: se pasan al atlas del Centro
 M16={0:2,1:3,2:20,3:20,4:46,5:20,13:63,14:47,15:2};bol=[Polygon(W[k][2]).centroid for k,n_ in J(CV+'base_urbana/objetos.json') if n_=='bolardo'];det_=[]
 for m,q_ in zip(stream(CV),d['meta']):

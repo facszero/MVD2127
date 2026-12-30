@@ -57,3 +57,7 @@ https://cdf.montevideo.gub.uy/fotografias/palacio-municipal
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
 Datos de 27 de diciembre de 2026. Consulta de costa, muelles, hitos, espacios públicos y señales. contexto_OSM.json incluye los contornos exteriores simplificados, identificador de vía, etiquetas de altura disponibles y pares [este, norte] en metros relativos al origen UTM del proyecto. Los datos derivados de OSM se distribuyen bajo ODbL 1.0. Las alturas faltantes de fondo son estimaciones de ambientación. Las fuentes IM e IDE conservan los créditos y condiciones indicados en los apartados anteriores.
+
+Emblemáticos de Ciudad Vieja (diciembre de 2026)
+Alturas y volúmenes: modelo digital de superficie de 10 cm y ortoimagen de la Infraestructura de Datos Espaciales de Uruguay (visualizador.ide.uy, hojas K29D6O1, O2, O4 y O5). Ubicación por dirección: © OpenStreetMap contributors, ODbL 1.0.
+Rasgos de fachada: observados en la Guía arquitectónica y urbanística de Montevideo, cuarta edición (Intendencia, Facultad de Arquitectura, Junta de Andalucía). No se copian fotos ni textos. Los detalles que no se ven en las fuentes son interpretación.
