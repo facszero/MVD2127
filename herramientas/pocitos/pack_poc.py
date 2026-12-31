@@ -30,8 +30,10 @@ for n,p,I,c in SU['mallas']:
     c=np.round(255*(np.where(c<90,c*1.35,c)/255.)**2.0).clip(0,255).astype('u1') # a luz lineal: de día el sol la lava
     cen=p[I].mean(1);s=np.floor(cen[:,0]/520).astype(int)*100+np.floor(cen[:,2]/520).astype(int)
     for q in np.unique(s):poner(3,'v'+n+str(q),0,p,None,c,I[s==q])
-for con in(True,False):
-    L=[f for f in D['fut'] if (f[1] is not None)==con];p=np.array([f[0] for f in L],float).reshape(-1,3);uv=np.round(np.array([f[1] for f in L]).reshape(-1,2)*65535).astype('u2') if con else None;c=np.repeat(np.array([f[2] for f in L]),4,0);n=len(L);poner(8 if con else 9,'vtorres',0,p,uv,c,(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).ravel())
+CEL={}
+for f in D['fut']:c=np.mean(f[0],0);CEL.setdefault((f[1] is not None,int(c[0]//400),int(c[2]//400)),[]).append(f)
+for (con,cx,cz),L in sorted(CEL.items()):
+    p=np.array([f[0] for f in L],float).reshape(-1,3);uv=np.round(np.array([f[1] for f in L]).reshape(-1,2)*65535).astype('u2') if con else None;c=np.repeat(np.array([f[2] for f in L]),4,0);n=len(L);poner(8 if con else 9,'v%d_%d'%(cx,cz),0,p,uv,c,(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).ravel())
 import glob
 for f in glob.glob(OUT+'/mapa/poc_*.json'):os.remove(f)
 def guardar(n,buf,**k):
@@ -74,7 +76,8 @@ for i in range(60,len(S),230):
         a,b=S[i],S[(i+1)%len(S)];dx,dz=b[0]-a[0],b[2]-a[2];m=np.hypot(dx,dz);x,z=a[0]-dz/m*46*sg,a[2]+dx/m*46*sg
         if not PER.contains(Point(x,z)):continue
         js=tr.query(Point(x,z),predicate='dwithin',distance=14);top=max([W[j][1] for j in js],default=float(suelo(x,z)));H.append([*g(x,max(top+16,a[1]+20),z),round(float(np.arctan2(dx,dz)+np.pi),3),int(rg.integers(4))]);break
-json.dump({'carteles':[[k,*g(x,y,z),round(s_*E,1),round(ry,3),i] for k,x,y,z,s_,ry,i in D['cart']],'cornisas':[],'holos':H},open(OUT+'/mapa/poc2.json','w'),separators=(',',':'))
+H+=[[*g(x,y,z),1.2*k,k] for x,z,y,k in D['holos']]
+json.dump({'carteles':[[k,*g(x,y,z),round(s_*E,1),round(ry,3),i] for k,x,y,z,s_,ry,i in D['cart']],'cornisas':[[*g(*k[:3]),*g(*k[3:6]),k[6]] for k in D['corn']],'holos':H},open(OUT+'/mapa/poc2.json','w'),separators=(',',':'))
 # manejo libre: suelo fino recortado al perímetro
 bx=PER.bounds;i0,i1=int((bx[0]-44-gX)//4),int((bx[2]+44-gX)//4)+1;j0,j1=int((bx[1]-44-gZ)//4),int((bx[3]+44-gZ)//4)+1;FF=FL[j0:j1,i0:i1];fi=dict(x0=gX+4*i0,z0=gZ+4*j0,paso=4,nx=i1-i0,nz=j1-j0)
 TIL={'RAMON MASINI':'RAMÓN MASINI','JOSE MARTI':'JOSÉ MARTÍ','JOSE ELLAURI':'JOSÉ ELLAURI','TOMAS DIAGO':'TOMÁS DIAGO','JUAN MARIA PEREZ':'JUAN MARÍA PÉREZ','JAIME ZUDAÑEZ':'JAIME ZUDÁÑEZ','FELIX BUXAREO':'FÉLIX BUXAREO','RBLA REPUBLICA DEL PERU':'RBLA REPÚBLICA DEL PERÚ','DR JOSE SCOSERIA':'DR JOSÉ SCOSERIA','JOSE BENITO LAMAS':'JOSÉ BENITO LAMAS','LAZARO GADEA':'LÁZARO GADEA','GUAYAQUI':'GUAYAQUÍ','KIBON':'KIBÓN','ATANASIO LAPIDO':'ATANASIO LAPIDO','AV BRASIL':'AVENIDA BRASIL','BV ESPAÑA':'BULEVAR ESPAÑA','BV 26 DE MARZO':'BULEVAR 26 DE MARZO','AV DR LUIS ALBERTO DE HERRERA':'AVENIDA LUIS ALBERTO DE HERRERA','JULIO CESAR':'JULIO CÉSAR','TOMAS DE TEZANOS':'TOMÁS DE TEZANOS','MELITON GONZALEZ':'MELITÓN GONZÁLEZ','TTE GRAL PABLO GALARZA':'PABLO GALARZA','PLACIDO ELLAURI':'PLÁCIDO ELLAURI','RBLA REP FEDERAL DE ALEMANIA':'RBLA REPÚBLICA FEDERAL DE ALEMANIA','RBLA PTE CHARLES DE GAULLE':'RBLA CHARLES DE GAULLE','PROF JUAN CARLOS SABAT PEBET':'JUAN CARLOS SABAT PEBET'}

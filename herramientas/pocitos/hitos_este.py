@@ -10,7 +10,7 @@ def texto(C,x,y,t,u,col,n):
                 if LET[ch][f*5+j]=='1':
                     a=j
                     while j<5 and LET[ch][f*5+j]=='1':j+=1
-                    C.r4(x+(k*6+a)*u,x+(k*6+j)*u+.01,y+(6-f)*u,y+(7-f)*u+.01,2,col,n)
+                    C.r4(x+(k*6+a)*u,x+(k*6+j)*u+.01,y+(6-f)*u,y+(7-f)*u+.01,29,col,n)
                 else:j+=1
 def anillos(p):
     p=orient(p);return [p.exterior.coords]+[h.coords for h in p.interiors] # el hueco va al revés: la cara mira al patio
@@ -24,6 +24,13 @@ def muro_vidrio(p,y0,y1,h=3.6,mod=2.6,col=VZ,banda=None,alto=.9,vuelo=.06,t=58,t
             for k in range(f):
                 ya,yb=y0+(y1-y0)*k/f,y0+(y1-y0)*(k+1)/f
                 for i in range(n):C.r4(C.L*i/n,C.L*(i+1)/n,ya,yb,t,osc(col,1.12+.2*((i*7+k*13)%5)/4),v=(.42,1) if t==58 else (0,1))
+                if t==58 and yb-ya<9:
+                    for i in range(n): # oficinas con luz: franjas de ventanas encendidas al azar
+                        if (i*31+k*17+int(C.L*7)+(i//3)*13+int(abs(C.o[0])))%9==0:C.r4(C.L*i/n+.08,C.L*(i+1)/n-.08,ya+(yb-ya)*.42,ya+(yb-ya)*.86,29,(172,142,92),.07)
+                if t==58 and yb-ya>=9: # de lejos: las mismas luces, en menos planos
+                    for i in range(n):
+                        for r_ in range(4):
+                            if (i*31+k*17+r_*7+int(C.L*7)+int(abs(C.o[0])))%6==0:u_=C.L/n/3;xa=C.L*i/n+u_*((i+r_+k)%3);C.r4(xa+.08,xa+u_-.08,ya+(yb-ya)*(r_+.42)/4,ya+(yb-ya)*(r_+.86)/4,29,(172,142,92),.09)
                 if banda:
                     if vuelo>.2 and lod==0:pass
                     elif lod==0:C.caja(0,C.L,ya,ya+alto,vuelo,banda,lados=0,abajo=int(vuelo>.3))

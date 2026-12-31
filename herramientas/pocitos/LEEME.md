@@ -27,3 +27,8 @@ Al sur de Trouville no hay hoja de alturas: 128 edificios de fondo llevan una al
 - `hitos_este.py`: Shopping, torres del WTC, Panamericano, Torres Náuticas, Torres del Puerto, Caelus, Forum y Yacht Club, con plantas y alturas medidas y rasgos vistos en fotos de Wikimedia Commons (no se usa ninguna imagen).
 - `barcos.py` detecta barcos y muelles en la ortofoto y escribe `puerto.json`.
 - `pack_poc.py` separa el detalle fino en `mapa/poc_<x>_<z>.json` (zonas de 520 m). El juego baja `mapa/poc.json` para empezar y cada zona al acercarse; lo que queda lejos se suelta de la placa.
+
+## Capa 2127
+- `futuro_poc.py`: murales de luz en medianeras, cornisas y aristas, módulos, cúpulas, mástiles, molinos y plataformas en azoteas comunes, línea de luz de la rambla, anillos en palmeras, tótems, tres puentes en el World Trade Center y tres plataformas flotantes en el Puertito. Respeta la pista y no toca los demás emblemáticos.
+- Usa el atlas `mapa/centro_futuro.webp`. Se guarda en las zonas 8 y 9, por celdas de 400 m.
+- Pocitos es al atardecer (`js/circuits.js`); `LIBRE_POC_DIA` es el mismo paseo de día, con el botón "Hora".

@@ -56,7 +56,7 @@ export const CIRCUITOS = [
   { // barrio real: ver herramientas/pocitos/
     id: 'pocitos', nombre: 'Pocitos', lema: 'Rambla, arena y rascacielos', colA: '#29c8ff', colB: '#ffe14d', dif: 2,
     hitos: ['Playa Pocitos', 'Edificio El Malecón', '26 de Marzo', 'Bulevar España', 'Letras de Montevideo', 'Punta Trouville'],
-    amb: { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 },
+    amb: { cielo: ['#262a78', '#b04f97', '#ffb27c'], nubes: '#e888a6', cub: 0.5, sol: [-0.72, 0.24, 0.4], solCol: '#ffae74', luz: 2.7, amb: 1.05, niebla: ['#a8648f', 0.00045], noche: 0.6, estrellas: 0.25, expo: 1 },
     real: 'poc', mapas: ['poc'], medio: [400, 0], exacto: true, hw: 9.5, trafico: 150, palmeras: 0, p: RUTA_POC, celdas: celdasPoc, giro: GIRO_POC,
     suelo: (x, z) => [sueloPoc(x, z), 'ciudad'], altura: () => 20, estilo: 'apto',
     lm: [['letras', 959, -718, Math.PI / 2, 1], ['pittamiglio', -396, 777, 0, 1], ['wtc', 1261, -1560, 0.4, 1]],
@@ -83,3 +83,5 @@ export const CIRCUITOS = [
 // Manejo libre: el mismo Centro, sin pista y con la vida de la calle
 export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, mapas: ['centro', 'cv'], medio: [-900, 420], nombre: 'Centro y Ciudad Vieja', lema: 'Sin pista, sin apuro', trafico: 170 };
 export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'pocitos-libre', libre: true, nombre: 'Pocitos y Buceo', lema: 'De Trouville al Puertito, sin apuro', trafico: 170 };
+// el mismo paseo a pleno sol
+export const LIBRE_POC_DIA = { ...LIBRE_POC, id: 'pocitos-dia', amb: { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 } };

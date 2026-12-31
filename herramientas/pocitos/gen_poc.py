@@ -39,7 +39,7 @@ def tipo(e,h,rn):
     else:L=['balcon']*7+['balconlad']*3+['corrido']*3+['balconvid']*3+['apto50']*2+['deco']
     return L[rn.integers(len(L))]
 exec(compile(open(AQ+'/hitos_poc.py').read(),'hitos_poc.py','exec'));exec(compile(open(AQ+'/hitos_este.py').read(),'hitos_este.py','exec'))
-nf=0;ntej=0
+nf=0;ntej=0;FREN=[];MEDI=[]
 for i in I:
     g,t=cuer[i];e=ED[g]
     if g in H_:
@@ -80,6 +80,7 @@ for i in I:
             if lejos and tp not in('casa','casona'):pretil(C,y1,c,ph,False,z)
             lod=1;lejana(C,bajo,y1,ys,tp,c);lod=0
             if base:frentes.append((L,C,ys,calle))
+            if calle!='-':FREN.append((a,b,ys,y1,calle,i))
             pt=Point(C.p(L/2,0,1)[::2])
             if base and calle!='-' and any(k in calle for k in NEON) and y1-ys>9 and L>4 and rn.random()<.35 and circ.distance(pt)>11.5 and all(np.hypot(pt.x-u[1],pt.y-u[3])>18 for u in CART):
                 al=min(6.5,(y1-ys)*.4);k=C.p(L*.12 if rn.random()<.5 else L*.88,0,.35+al*.16);CART.append(('V',k[0],ys+4.2+al/2,k[2],al,float(np.arctan2(C.r[0],C.r[1])),int(rn.integers(8))))
@@ -87,6 +88,7 @@ for i in I:
             mc=osc(c if rn.random()<.6 else hx('c9c2b4'),rn.uniform(.8,.97))
             for lod in(0,1):C.r4(0,L,yb,y1,0,(osc(mc,.78),osc(mc,.78),mc,mc))
             lod=0
+            if L>7.5 and y1-yb>9:MEDI.append((a,b,yb,y1,i))
             if L>5 and y1-yb>3.2:
                 f0=max(yb,ys)
                 for f in range(int((y1-f0)//3)):
@@ -162,11 +164,12 @@ for x,z,h,r in((640,-330,96,11),(760,-120,120,13),(980,-420,84,10),(900,150,138,
             fq((A[0],y2,A[1]),(B_[0],y2,B_[1]),(x,y2+.5,z),(x,y2+.5,z),None,(24,34,52));fq((A[0],y2,A[1]),(B_[0],y2,B_[1]),(B_[0],y2+.7,B_[1]),(A[0],y2+.7,A[1]),None,cN)
         yy=y2
     fq((x-.3,yy,z),(x+.3,yy,z),(x+.05,yy+16,z),(x-.05,yy+16,z),None,(255,70,80))
+exec(compile(open(AQ+'/futuro_poc.py').read(),'futuro_poc.py','exec'))
 exec(compile(open(AQ+'/vida_poc.py').read(),'vida_poc.py','exec'))
 out=[];tri=[0,0]
 for (k,ld),(p,u,c) in sorted(G.items()):
     if not p:continue
     p=np.array(p,float).reshape(-1,3);u=np.clip(np.array(u),0,1);c=np.clip(np.array(c),0,255).astype('u1').reshape(-1,3);n=len(p)//4;ix=(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).reshape(-1,3);V=p[ix];ar=np.linalg.norm(np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]),axis=1);ix=ix[ar>1e-4]
     assert np.isfinite(p).all();tri[ld]+=len(ix);out.append((int(k[0]),k[1:],ld,p,np.round(u.reshape(-1,2)*65535).astype('u2'),c,ix))
-pickle.dump(dict(out=out,fut=FUT,cart=CART,rut=RUT,lin=LIN,nom=NOM,traj=TRA,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA),open(AQ+'/gen.pkl','wb'))
+pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA),open(AQ+'/gen.pkl','wb'))
 print('segundos',round(time.time()-T0),'fachadas',nf,'tri LOD0/1',tri,'mallas',len(out),'carteles',len(CART),'rutas',len(RUT),'lineas',len(LIN),dict(stats))
