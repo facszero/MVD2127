@@ -82,7 +82,7 @@ export class Calle {
   aparte(g, def, movil, scene) { // barrio que no toca el Centro: solo su tránsito, su gente y sus muros
     this.aislado = true; this.gente = cast(g, D, suelo, () => {}, movil, false, () => {}); this.gente.spots.length = 0; const nada = { yo: {}, at() { return []; } }; this.vida = { flujo: nada, autos: [], gente: [], yo: null };
     if (!this.libre) { this.sobre = new Barrio(V, suelo, this.gente); return; }
-    this.barrio = new Barrio(V, suelo, this.gente); this.grilla = new Map(); for (const w of V.muros) this.anotar(w); this.barrera(scene, def);
+    this.barrio = new Barrio(V, suelo, this.gente, (x, z) => this.alto(x, z)); this.grilla = new Map(); for (const w of V.muros) this.anotar(w); this.barrera(scene, def);
   }
   anotar(w) { const xs = w[2].map(p => p[0]), zs = w[2].map(p => p[1]); for (let x = Math.floor((Math.min(...xs) - 1) / 16); x <= Math.floor((Math.max(...xs) + 1) / 16); x++) for (let z = Math.floor((Math.min(...zs) - 1) / 16); z <= Math.floor((Math.max(...zs) + 1) / 16); z++) { const k = x * 1000 + z; (this.grilla.get(k) || this.grilla.set(k, []).get(k)).push(w); } }
   alumbrar(m, def) { // la vereda recibe el resplandor de vidrieras y carteles
@@ -91,9 +91,14 @@ export class Calle {
   get autos() { return this.barrio ? this.vida.autos.concat(this.barrio.autos) : this.vida.autos; }
   get peatones() { return this.barrio ? this.vida.gente.concat(this.barrio.gente) : this.vida.gente; }
   mover() { if (this.aislado) return; const f = this.vida.flujo.at(this.t); f.forEach((c, i) => { const p = circuit(D, c.position, 2.85); this.vida.autos[i] = [p[0], p[2], p[3], c.half, p[1]]; }); }
-  piso(x, z) { return this.pav && x > 61 && x < 1300 && z > -340 && z < 265 ? this.pav.surface(x, z) : suelo(x, z); }
+  // viaducto: dos niveles en el mismo lugar. Devuelve [altura del tablero, distancia al eje] o nada
+  puente(x, z) { const T = V?.puente; if (!T) return null; const P = T.p; if (!T.c) { T.c = P.reduce((c, p) => [Math.min(c[0], p[0]), Math.max(c[1], p[0]), Math.min(c[2], p[1]), Math.max(c[3], p[1])], [1e9, -1e9, 1e9, -1e9]); } if (x < T.c[0] - 9 || x > T.c[1] + 9 || z < T.c[2] - 9 || z > T.c[3] + 9) return null; let m = 81, r = null; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz); if ((i === 0 && t < 0) || (i === P.length - 2 && t > 1)) continue; const k = F(t, 0, 1), d = (x - a[0] - dx * k) ** 2 + (z - a[1] - dz * k) ** 2; if (d < m) { m = d; r = [a[2] + (b[2] - a[2]) * k, Math.sqrt(d)]; } } return r; }
+  alto(x, z) { const t = this.puente(x, z); return t && t[1] < V.puente.w ? t[0] : suelo(x, z); } // piso para el tránsito que va por arriba
+  piso(x, z, y) { if (V?.puente) { const t = this.puente(x, z); if (t && t[1] < V.puente.w + 1 && (y ?? suelo(x, z)) > t[0] - 1.1) return t[0]; } return this.pav && x > 61 && x < 1300 && z > -340 && z < 265 ? this.pav.surface(x, z) : suelo(x, z); }
   ocupado(x, z, h) {
-    if (fuera(x, z)) return true; if (this.kit?.solid(x, z, h)) return true; if (this.contacto?.(x, z, h) || this.barrios?.solid(x, z, h, this.capas)) return true;
+    if (fuera(x, z)) return true;
+    if (V?.puente) { const t = this.puente(x, z), w = V.puente.w; if (t) { const [H, d] = t; if (h > H - 0.1) { if (d < w) return false; /* sobre el tablero */ if (d < (H - suelo(x, z) > 1.1 && h < H + 1.6 ? w + 2.2 : w + 0.7) && H - suelo(x, z) > 0.2 && h < H + 1.6) return true; /* baranda */ } else if (d < w + 0.3 && h + 1.6 > H - 1) return true; /* debajo, donde ya no hay altura */ } }
+    if (this.kit?.solid(x, z, h)) return true; if (this.contacto?.(x, z, h) || this.barrios?.solid(x, z, h, this.capas)) return true;
     if (this.gente.block(x, z, h, { traffic: true, parks: true })) return true;
     for (const [lo, hi, P, caja] of this.grilla?.get(Math.floor(x / 16) * 1000 + Math.floor(z / 16)) || []) { if (caja ? h < lo || h > hi : h + 0.18 < lo || h - 1.51 > hi) continue; let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, c] = P[i], [e, k] = P[j], dx = e - a, dz = k - c; if ((c > z) !== (k > z) && x < a + (z - c) * dx / dz) d = !d; const t = F(((x - a) * dx + (z - c) * dz) / (dx * dx + dz * dz || 1), 0, 1); if ((x - a - dx * t) ** 2 + (z - c - dz * t) ** 2 < 0.094) return true; } if (d) return true; }
     return false;

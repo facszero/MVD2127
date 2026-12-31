@@ -14,6 +14,8 @@ for f in sorted(CARA_,key=pr):
     if mal>2 or len(RUT)>=20:continue
     RUT.append(L)
 RUT=[[[round(float(x),1),round(float(z),1)] for x,z in list(L.coords)[:-1][::3]] for L in RUT];print('rutas',len(RUT),'largos',[len(r)*3 for r in RUT])
+# anillo del viaducto: cruza por arriba y vuelve por la calle lateral; los que se le crucen salen
+AN_=puente.anillo();lv=LineString(AN_+AN_[:1]);n_=len(RUT);RUT=[r for r in RUT if LineString(r+r[:1]).distance(lv)>4];RVIA=len(RUT);RUT.append([[round(float(x),1),round(float(z),1)] for x,z in AN_]);print('anillo del viaducto',round(lv.length),'m; anillos quitados',n_+1-len(RUT),'choca',[(round(x),round(z)) for x,z in AN_ if muro(x,z,1.2) and not any(np.hypot(x-r[1],z-r[2])<4 for r in PTE)])
 LIN=[]
 def tramo(l,s0,s1,off,lib):
     r=[];ini=None

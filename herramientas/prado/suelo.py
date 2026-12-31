@@ -73,7 +73,7 @@ par=make_valid(pasto.buffer(0));rv=r_(RV,ace) ;manz=r_(man,ace,par);acez=r_(ace.
 malla('debajo',Z,(84,84,90),-.3,24);EJ=U([l.buffer(10) for n,l in veh]);malla('calzada',make_valid(cal.intersection(EJ)),(76,75,75),0,16);ORI=make_valid(cal.difference(EJ).intersection(agua.buffer(38)));malla('ribera',ORI,(104,126,68),0,10,.05);malla('explanada',make_valid(cal.difference(EJ).difference(ORI)),(126,122,110),0,16);malla('manzanas',manz,(116,128,94),.08,24,.035)
 bo=make_valid(acez.buffer(0).difference(acez.buffer(-.28,join_style=2)));malla('aceras',make_valid(acez.buffer(-.28,join_style=2)),(158,146,124),.12,24,.03);malla('cordones',make_valid(bo.intersection(cal.buffer(.4,quad_segs=1))),(190,184,170),.13,48);malla('manzanas2',make_valid(bo.difference(cal.buffer(.4,quad_segs=1))),(158,146,124),.12,48)
 malla('pasto',make_valid(pas),(106,142,66),.08,12,.055);malla('senderos',senda,(196,160,112),.11,14,.04);malla('agua',aguaz,(70,110,112),0,10)
-ma=[];nod={}
+ma=[];nod={};CEB=[]
 for n,l in veh:
     if not l.intersects(PER.buffer(30)):continue
     for e,s in((l.coords[0],1),(l.coords[-1],-1)):nod.setdefault((round(e[0]),round(e[1])),[]).append((n,l if s==1 else LineString(l.coords[::-1])))
@@ -85,6 +85,9 @@ for c,L in nod.items():
         if l.length<24:continue
         s=next((s for s in np.arange(5,min(22,l.length/2),1.) if acez.distance(l.interpolate(s))<6.5 and acez.intersection(l.interpolate(s).buffer(9)).area>14),None)
         if s is None:continue
+        k_=l.interpolate(s+2.5)
+        if any(np.hypot(k_.x-u,k_.y-v)<12 for u,v in CEB):continue # una sola cebra por cruce de calzada
+        CEB.append((k_.x,k_.y))
         a,b=l.interpolate(s+1),l.interpolate(s+4);dx,dz=(b.x-a.x)/3,(b.y-a.y)/3
         for o in np.arange(-6.3,6.4,1.05):
             z_=LineString([(a.x-dz*o,a.y+dx*o),(b.x-dz*o,b.y+dx*o)]).buffer(.25,cap_style='flat')

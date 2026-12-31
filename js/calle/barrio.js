@@ -7,19 +7,19 @@ export const LARGO = { cohete: 7.3, colossus: 4.52, deportivo: 4.85, carguero: 6
 const mod = (x, n) => ((x % n) + n) % n;
 
 export class Barrio {
-  constructor(V, suelo, elenco) {
-    this.solo = !!V.solo; this.vuelo = V.vuelo || 34; this.suelo = suelo; this.elenco = elenco; this.autos = []; this.gente = []; this.bola = new THREE.Sphere(); this.t = null;
+  constructor(V, suelo, elenco, alto) {
+    this.solo = !!V.solo; this.alto = alto; this.puente = V.puente?.ruta; this.vuelo = V.vuelo || 34; this.suelo = suelo; this.elenco = elenco; this.autos = []; this.gente = []; this.bola = new THREE.Sphere(); this.t = null;
     // separación pareja y velocidad propia por anillo: las distancias se cuidan de paragolpes a paragolpes
-    let id = 0; this.rutas = V.rutas.map((P, r) => { const n = P.length, S = [0]; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; S.push(S[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = S[n], q = Math.max(2, Math.round(L / 62)), F = Array.from({ length: q }, (_, i) => { const k = id++, kind = carModel(k * 5 + r); return { k, kind, half: LARGO[kind] / 2, at: L * i / q, v: 7 }; }); return { P, S, L, F, v: (V.solo ? r === V.rutas.length - 1 : r > 8) ? 11 : 6.5 + r % 3 * 0.6 }; });
+    let id = 0; this.rutas = V.rutas.map((P, r) => { const n = P.length, S = [0]; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; S.push(S[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = S[n], q = Math.max(2, Math.round(L / 62)), F = Array.from({ length: q }, (_, i) => { const k = id++, kind = carModel(k * 5 + r); return { k, kind, half: LARGO[kind] / 2, at: L * i / q, v: 7 }; }); return { P, S, L, F, alta: r === this.puente && !!alto, v: (V.solo ? r === V.rutas.length - 1 : r > 8) ? 11 : 6.5 + r % 3 * 0.6 }; });
     this.lineas = V.lineas.map(([x, z, X, Z], i) => { const l = Math.hypot(X - x, Z - z); return { x, z, dx: (X - x) / l, dz: (Z - z) / l, l, cx: (x + X) / 2, cz: (z + Z) / 2, n: l > 42 ? 2 : 1, i }; });
     this.aereo = { P: V.traj, n: 8 }; for (const r of this.rutas) for (const c of r.F) this.autos[c.k] = this.poner(r, c);
   }
   en(r, s) { s = mod(s, r.L); let a = 0, b = r.S.length - 1; while (b - a > 1) { const m = (a + b) >> 1; r.S[m] <= s ? (a = m) : (b = m); } const p = r.P[a], q = r.P[(a + 1) % r.P.length], k = (s - r.S[a]) / (r.S[a + 1] - r.S[a] || 1); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; }
-  poner(r, c) { const a = this.en(r, c.at - c.half * 0.6), b = this.en(r, c.at + c.half * 0.6), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; return [x, z, Math.atan2(b[1] - a[1], b[0] - a[0]), c.half, this.suelo(x, z) + 0.3]; }
+  poner(r, c) { const a = this.en(r, c.at - c.half * 0.6), b = this.en(r, c.at + c.half * 0.6), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; return [x, z, Math.atan2(b[1] - a[1], b[0] - a[0]), c.half, (r.alta ? this.alto(x, z) : this.suelo(x, z)) + 0.3]; }
   mover(dt, yo) {
     for (const r of this.rutas) for (let i = 0; i < r.F.length; i++) {
       const c = r.F[i], n = r.F[(i + 1) % r.F.length]; let g = mod(n.at - c.at, r.L) - c.half - n.half - 2; if (r.F.length < 2) g = 1e3;
-      if (yo) { const A = this.autos[c.k], dx = yo.x - A[0], dz = yo.z - A[1], co = Math.cos(A[2]), si = Math.sin(A[2]), a = dx * co + dz * si, b = Math.abs(dz * co - dx * si); if (a > 0 && a < 30 && b < yo.w + 1.9) g = Math.min(g, a - c.half - yo.l - 3); }
+      if (yo && Math.abs(this.autos[c.k][4] - yo.y) < 3) { const A = this.autos[c.k], dx = yo.x - A[0], dz = yo.z - A[1], co = Math.cos(A[2]), si = Math.sin(A[2]), a = dx * co + dz * si, b = Math.abs(dz * co - dx * si); if (a > 0 && a < 30 && b < yo.w + 1.9) g = Math.min(g, a - c.half - yo.l - 3); }
       const v = Math.min(r.v, Math.sqrt(Math.max(0, g) * 5)); c.v += Math.max(-6 * dt, Math.min(2.4 * dt, v - c.v)); if (g <= 0) c.v = 0; c.at = mod(c.at + c.v * dt, r.L);
     }
     for (const r of this.rutas) for (const c of r.F) this.autos[c.k] = this.poner(r, c);

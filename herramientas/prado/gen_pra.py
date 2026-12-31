@@ -210,8 +210,21 @@ for x,z,h in SU['arb']:
             q((x+ox-dx*s,yc-s*VV,z+oz-dz*s),(x+ox+dx*s,yc-s*VV,z+oz+dz*s),(x+ox+dx*s,yc+s*.95,z+oz+dz*s),(x+ox-dx*s,yc+s*.95,z+oz-dz*s),56,cg)
         if not lod:
             for yy in((.6,.8) if h<9 else ()):s=r*(.95 if yy<.75 else .65);yc=y+h*yy;q((x-s,yc,z-s),(x+s,yc-.3,z-s),(x+s,yc+.3,z+s),(x-s,yc,z+s),56,tuple(min(255,int(235*t)) for t in T_))
-    if h>6:GRU.append((y-1,y+3,[(x-.3,z-.3),(x+.3,z-.3),(x+.3,z+.3),(x-.3,z+.3)]))
+    if h>6:GRU.append((y-1,y+3,[(x-.46,z-.46),(x+.46,z-.46),(x+.46,z+.46),(x-.46,z+.46)]))
 lod=0;print('arboles',narb,'troncos que chocan',len(GRU))
+# accesos al viaducto: rampa de asfalto con cordón a cada lado
+import puente
+PTE,ra,rb=puente.perfil(suelo)
+for (s0,x0,z0,h0,nx0,nz0),(s1,x1,z1,h1,nx1,nz1) in zip(PTE,PTE[1:]):
+    if s0>=ra+1 and s1<=rb-1:continue
+    sector(x0,z0);W0=puente.W_;P_=lambda x,z,nx,nz,o,h:(x+nx*o,h,z+nz*o)
+    for lod in(0,1):
+        q(P_(x0,z0,nx0,nz0,-W0,h0),P_(x0,z0,nx0,nz0,W0,h0),P_(x1,z1,nx1,nz1,W0,h1),P_(x1,z1,nx1,nz1,-W0,h1),2,(72,71,72))
+        for o in(-W0,W0):
+            q(P_(x0,z0,nx0,nz0,o,h0-1.2),P_(x1,z1,nx1,nz1,o,h1-1.2),P_(x1,z1,nx1,nz1,o,h1+.32),P_(x0,z0,nx0,nz0,o,h0+.32),2,(196,190,178));e=o*1.045;q(P_(x0,z0,nx0,nz0,e,h0-1.2),P_(x1,z1,nx1,nz1,e,h1-1.2),P_(x1,z1,nx1,nz1,e,h1+.32),P_(x0,z0,nx0,nz0,e,h0+.32),2,(196,190,178));q(P_(x0,z0,nx0,nz0,o,h0+.32),P_(x1,z1,nx1,nz1,o,h1+.32),P_(x1,z1,nx1,nz1,e,h1+.32),P_(x0,z0,nx0,nz0,e,h0+.32),2,(206,200,188))
+        for o in(-.09,.09):pass
+        q(P_(x0,z0,nx0,nz0,-.08,h0+.02),P_(x0,z0,nx0,nz0,.08,h0+.02),P_(x1,z1,nx1,nz1,.08,h1+.02),P_(x1,z1,nx1,nz1,-.08,h1+.02),2,(214,184,80))
+lod=0;print('viaducto: puntos',len(PTE),'pendiente max',max(abs(b[3]-a[3])/max(.3,b[0]-a[0]) for a,b in zip(PTE,PTE[1:])))
 FUT=[];exec(compile(open(AQ+'/futuro_pra.py').read(),'futuro_pra.py','exec'))
 exec(compile(open(AQ+'/vida_pra.py').read(),'vida_pra.py','exec'))
 out=[];tri=[0,0]
@@ -227,5 +240,5 @@ for (a,b,ld),L in sorted(jun.items()):
     p=np.concatenate([l[0] for l in L]);c=np.concatenate([l[1] for l in L]);n=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1),1e-9)[:,None];h_=np.round(n*4).astype(int)+4;id_=h_[:,0]*81+h_[:,1]*9+h_[:,2];uv=np.stack([(2.3+.4*(id_%27)/27)/8,(.3+.4*(id_//27)/27)/8],-1)
     out.append((0,'h%d_%d'%(a,b),ld,p.reshape(-1,3),np.repeat(np.round(uv*65535).astype('u2'),3,0),gam(c.reshape(-1,3)),np.arange(len(p)*3).reshape(-1,3)));tri[ld]+=len(p)
 cp=np.concatenate([c[0] for c in HZ['CA']]);cu=np.concatenate([c[1] for c in HZ['CA']]);out.append((7,'v',0,cp.reshape(-1,3),np.round(cu.reshape(-1,2)*65535).astype('u2'),np.full((len(cp)*3,3),255,'u1'),np.arange(len(cp)*3).reshape(-1,3)))
-pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,sal=SAL,nieb=NIEB,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+HZ['MU']+EXTRA+GRU),open(AQ+'/gen.pkl','wb'))
+pickle.dump(dict(out=out,pte=dict(p=[[round(float(v),2) for v in r[1:4]] for r in PTE],w=puente.W_-.2,ruta=RVIA,salida=[round(float(v),1) for v in(*(puente.marco(-26)[0]+puente.marco(-26)[1]*2.7),*(puente.marco(-20)[0]+puente.marco(-20)[1]*2.7))]),fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,sal=SAL,nieb=NIEB,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+HZ['MU']+EXTRA+GRU),open(AQ+'/gen.pkl','wb'))
 print('segundos',round(time.time()-T0),'tri LOD0/1',tri,'mallas',len(out),'carteles',len(CART),'rutas',len(RUT),'lineas',len(LIN),dict(stats))

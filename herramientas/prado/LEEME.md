@@ -7,3 +7,4 @@ Orden: `extraer.py` y `hitos_zip.py` (leen el modelo de Fernando) → `alturas.p
 - Datos: capas de la Intendencia y MDT de 1 m de IDE Uruguay en `DATOS_PRADO`; el modelo (`PRADO_PASO_EXPLORADOR_05_4c`) en `MODELO_PRADO`.
 - `NUCLEO` apunta a `../barrio` (piezas comunes de fachada). `SALIDA` es la raíz del juego.
 - Zonas propias del paquete: 14 agua del Miguelete y del lago, 15 carteles (`mapa/pra_carteles.webp`).
+- `puente.py`: viaducto transitable (altura del tablero, rampas, salida y anillo de tránsito). El juego lo lee de `puente` en `calle/pra.json`; los dos niveles se resuelven en `js/calle/calle.js` (`puente`, `piso`, `ocupado`).
