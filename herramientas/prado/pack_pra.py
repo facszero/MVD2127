@@ -1,14 +1,20 @@
 # Empaqueta el Prado: mapa/pra.json, mapa/pra2.json, mapa/pra_carteles.webp, calle/pra.json y js/pra.js
 import os,sys,json,gzip,base64,pickle;AQ=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQ)
 from base import *
-OUT=os.environ.get('SALIDA','/home/claude/mvd2127');D=pickle.load(open(AQ+'/gen.pkl','rb'));SU=pickle.load(open(AQ+'/suelo.pkl','rb'));FL=SU['FL'];gX,gZ,gNX,gNZ=SU['g'];E=1.3;OFF=np.array([450,-21.2,-280.]);BUF={'':[]};META={'':[]};DOS=set();zz=lambda d:((d<<1)^(d>>31)).astype(np.int64)
+OUT=os.environ.get('SALIDA','/home/claude/mvd2127');D=pickle.load(open(AQ+'/gen.pkl','rb'));SU=pickle.load(open(AQ+'/suelo.pkl','rb'));FL=SU['FL'];gX,gZ,gNX,gNZ=SU['g'];E=1.3;OFF=np.array([450,-21.2,-280.]);TOR=pickle.load(open(AQ+'/torres.pkl','rb'));D['out']+=TOR['out'];D['fut']+=TOR['fut'];D['muros']+=TOR['muros'];
+# anillos de tránsito que rozan una pared: afuera (el último, el del viaducto, queda siempre)
+_t=STRtree([Polygon(m[2]).buffer(0) for m in D['muros']]);_r=[r for r in D['rut'][:-1] if not len(_t.query(LineString(r+r[:1]).buffer(1.3),predicate='intersects'))];print('anillos quitados',len(D['rut'])-1-len(_r));D['rut']=_r+D['rut'][-1:];D['pte']['ruta']=len(_r)
+BUF={'':[]};META={'':[]};DOS=set();zz=lambda d:((d<<1)^(d>>31)).astype(np.int64)
 def suelo(x,z):
     u=np.clip((np.asarray(x)-gX)/4,0,gNX-1.001);v=np.clip((np.asarray(z)-gZ)/4,0,gNZ-1.001);i,j=u.astype(int),v.astype(int);a,b=u-i,v-j
     return (FL[j,i]*(1-a)+FL[j,i+1]*a)*(1-b)+(FL[j+1,i]*(1-a)+FL[j+1,i+1]*a)*b
+import re;ZT=650
+def ZK(k):
+    i,j=map(int,re.match(r'[a-z]+(-?\d+)_(-?\d+)',k).groups());f=lambda i,t:(i+.5*np.sign(i))*t;return '%d_%d'%(int((f(i,130)+1300)//ZT),int((f(j,170)+2300)//ZT))
 def poner(zona,clave,lod,p,uv,c,I):
     # el detalle fino que tiene versión liviana va aparte, por zonas de 520 m: el juego lo baja al acercarse
     a=''
-    if lod==0 and (zona,clave) in DOS:x,_,z=np.asarray(p,float).reshape(-1,3).mean(0);a='%d_%d'%(int((x+900)//520),int((z+1300)//520))
+    if (zona,clave) in DOS and lod<2:a=ZK(clave)+('m' if lod else '')
     buf=BUF.setdefault(a,[]);meta=META.setdefault(a,[])
     I=np.asarray(I).ravel();c=np.asarray(c).astype(np.int64);p=(np.asarray(p,float)-OFF)*E
     # vértices repetidos: se unen los que comparten posición, textura y color
@@ -40,11 +46,11 @@ def guardar(n,buf,**k):
     b=gzip.compress(np.concatenate(buf).tobytes(),9,mtime=0);f='/mapa/pra'+n+'.json';json.dump({'v':1,**k,'b':base64.b64encode(b).decode()},open(OUT+f,'w'),separators=(',',':'));print(f,'MB',round(os.path.getsize(OUT+f)/1e6,2),'mallas',len(k['meta']),'tri',sum(m[4] for m in k['meta'])//3)
 DET=[]
 for a in sorted(k for k in BUF if k):
-    M=META[a];lo=np.min([m[5] for m in M],0);hi=np.max([np.array(m[5])+m[6] for m in M],0);DET.append(['_'+a,*[round(float(v)) for v in(lo[0],lo[2],hi[0],hi[2])]]);guardar('_'+a,BUF[a],meta=M)
+    M=META[a];lo=np.min([m[5] for m in M],0);hi=np.max([np.array(m[5])+m[6] for m in M],0);DET.append(['_'+a,*[round(float(v)) for v in(lo[0],lo[2],hi[0],hi[2])],1 if a[-1]=='m' else 0]);guardar('_'+a,BUF[a],meta=M)
 guardar('',BUF[''],vivos=[],meta=META[''],det=DET)
 g=lambda x,y,z:[round(float(v),1) for v in (np.array([x,y,z])-OFF)*E]
 S=np.load(AQ+'/traza.npy');seg=np.linalg.norm(np.diff(np.r_[S,S[:1]],axis=0),axis=1);L=seg.sum();s=np.r_[0,np.cumsum(seg)];w=np.arange(0,L,9.23);RUTA=[g(*[np.interp(t,s,np.r_[S[:,j],S[0,j]]) for j in range(3)]) for t in w]
-gx=np.arange(-1120,1960,40);gz=np.arange(-1600,880,40)
+gx=np.arange(-1680,2320,40);gz=np.arange(-2680,1800,40)
 STR=''.join(chr(35+int(np.clip(round((float(suelo(x,z))+23)*1.9),0,88))) for z in gz for x in gx).replace('\\','[').replace('"','!')
 W=D['muros'];PW=[Polygon(m[2]).buffer(0) for m in W];tr=STRtree(PW);na,nb,CE=130,118,14;rot=0.;cel='';x0,z0=-700,-1260
 for b_ in range(nb):
@@ -82,7 +88,8 @@ json.dump({'carteles':[[k,*g(x,y,z),round(s_*E,1),round(ry,3),i] for k,x,y,z,s_,
 bx=PER.bounds;i0,i1=int((bx[0]-44-gX)//4),int((bx[2]+44-gX)//4)+1;j0,j1=int((bx[1]-44-gZ)//4),int((bx[3]+44-gZ)//4)+1;FF=FL[j0:j1,i0:i1];fi=dict(x0=gX+4*i0,z0=gZ+4*j0,paso=4,nx=i1-i0,nz=j1-j0)
 TIL={'AV MILLAN':'AVENIDA MILLÁN','AV AGRACIADA':'AVENIDA AGRACIADA','AV BUSCHENTAL':'AVENIDA BUSCHENTAL','LUCAS J OBES':'LUCAS OBES','CNO CASTRO':'CAMINO CASTRO','AV MARIA EUGENIA VAZ FERREIRA':'AVENIDA MARÍA EUGENIA VAZ FERREIRA','AV DR LUIS ALBERTO DE HERRERA':'AVENIDA LUIS ALBERTO DE HERRERA','AV JOAQUIN SUAREZ':'AVENIDA JOAQUÍN SUÁREZ','AV 19 DE ABRIL':'AVENIDA 19 DE ABRIL','AV LEON RIBEIRO':'AVENIDA LEÓN RIBEIRO','RAMON CACERES':'RAMÓN CÁCERES','CNO CARLOS MARIA DE PENA':'CAMINO CARLOS MARÍA DE PENA','PANTALEON SOTELO':'PANTALEÓN SOTELO','FELIX M OLMEDO':'FÉLIX OLMEDO','DR FELIX M OLMEDO':'DR FÉLIX OLMEDO','VALENTIN GOMEZ':'VALENTÍN GÓMEZ','AV JULIO RAUL MENDILAHARSU':'AVENIDA JULIO RAÚL MENDILAHARSU','AIGUA':'AIGUÁ','VALLE EDEN':'VALLE EDÉN','MAUA':'MAUÁ','RBLA COST MA ABELLA DE RAMIREZ':'RBLA MARÍA ABELLA DE RAMÍREZ','MARCELINO DIAZ Y GARCIA':'MARCELINO DÍAZ Y GARCÍA'};TIL_=lambda n:TIL.get(n,'AVENIDA '+n[3:] if n.startswith('AV ') else 'CAMINO '+n[4:] if n.startswith('CNO ') else n)
 R1=lambda L:[[round(float(x),1),round(float(z),1)] for x,z in L];bor=PER.buffer(-1.2).simplify(.5)
-json.dump({'solo':1,'puente':D['pte'],'nombre':'Prado','vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL_(n)] for a,b_,n in D['nom']],'traj':D['traj'],'salidas':D['sal']},open(OUT+'/calle/pra.json','w'),separators=(',',':'),ensure_ascii=False)
+_J=json.dumps({'solo':1,'puente':D['pte'],'nombre':'Prado','vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL_(n)] for a,b_,n in D['nom']],'traj':D['traj'],'salidas':D['sal']},separators=(',',':'),ensure_ascii=False)
+json.dump({'z':base64.b64encode(gzip.compress(_J.encode(),9,mtime=0)).decode()},open(OUT+'/calle/pra.json','w'))
 print('muros',len(W),'borde',len(bor.exterior.coords),{f:round(os.path.getsize(OUT+'/'+f)/1e6,2) for f in('mapa/pra2.json','calle/pra.json','js/pra.js')},'holos',len(H),'pista',round(L*E))
 
 from PIL import Image;Image.open(AQ+'/carteles.png').save(OUT+'/mapa/pra_carteles.webp',quality=82,method=6);print('atlas',os.path.getsize(OUT+'/mapa/pra_carteles.webp'))

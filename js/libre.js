@@ -6,6 +6,8 @@ import { clamp, lerp } from './tex.js';
 
 const CL = [{ id: 'paseo', nombre: 'Paseo', v: 30 }, { id: 'expreso', nombre: 'Expreso', v: 42 }, { id: 'pampero', nombre: 'Pampero', v: 56 }], Y = new THREE.Vector3(0, 1, 0);
 
+// contorno del vehículo: puntos a menos de 75 cm, para que una reja fina o un tronco no quepan entre dos
+const CONT = [[1, 1], [1, 0.5], [1, 0], [1, -0.5], [1, -1], [-1, 1], [-1, 0.5], [-1, 0], [-1, -0.5], [-1, -1], ...[0.75, 0.5, 0.25, 0, -0.25, -0.5, -0.75].flatMap(i => [[i, 1], [i, -1]])];
 export class Libre {
   constructor(W, { clase = 1, pilotos, desde }) {
     const p = pilotos.find(x => x.yo), v = p.v, st = v.st; this.W = W; this.calle = W.calle; this.modo = 'libre'; this.desde = desde; this.C = CL[clase]; this.vueltas = 1; this.cuenta = 0; this.t = 0; this.ev = []; this.pr = []; this.lib = 20;
@@ -18,7 +20,7 @@ export class Libre {
     this.calle.mover(); this.y = undefined; const V = datosCV(); if (this.desde === 'via' && V?.puente) { const [x, z, X, Z] = V.puente.salida; this.x = x; this.z = z; this.yaw = this.yc = Math.atan2(Z - z, X - x); this.yo.v = this.yo.a = 0; return this.ubicar(1); } const i0 = V?.salidas?.[this.desde === 'pue' ? 1 : 0] ?? 40; if (V && (V.solo || (this.x === undefined ? this.desde === 'cv' : enCV(this.x, this.z)))) { for (let i = V.solo ? i0 : 86; i < (V.solo ? i0 + 160 : 200); i += 2) { const [x, z] = V.traj[i], [X, Z] = V.traj[i + 1]; this.x = x; this.z = z; this.yaw = this.yc = Math.atan2(Z - z, X - x); if (!this.choca(x, z, this.yaw)) break; } this.yo.v = this.yo.a = 0; return this.ubicar(1); }
     for (let s = 24; s < 1000; s += 4) { const [x, , z, a] = avenue(datos(), s, 2.9); this.x = x; this.z = z; this.yaw = this.yc = a; if (!this.choca(x, z, a) && this.calle.autos.every(A => Math.cos(A[2] - a) < 0 || Math.hypot(A[0] - x, A[1] - z) > 15)) break; } this.yo.v = this.yo.a = 0; this.ubicar(1);
   }
-  puntos(x, z, a) { const c = Math.cos(a), s = Math.sin(a), l = this.yo.hl / E, w = this.yo.hw / E, P = []; for (const [i, j] of [[1, 1], [1, 0], [1, -1], [0.5, 1], [0.5, -1], [0, 1], [0, -1], [-0.5, 1], [-0.5, -1], [-1, 1], [-1, 0], [-1, -1]]) P.push([x + c * l * i - s * w * j, z + s * l * i + c * w * j, i]); return P; }
+  puntos(x, z, a) { const c = Math.cos(a), s = Math.sin(a), l = this.yo.hl / E, w = this.yo.hw / E, P = []; for (const [i, j] of CONT) P.push([x + c * l * i - s * w * j, z + s * l * i + c * w * j, i]); return P; }
   choca(x, z, a) { for (const [p, q, i] of this.puntos(x, z, a)) if (this.calle.ocupado(p, q, this.calle.piso(p, q, this.y) + 1)) return [p, q, i]; return null; }
   auto(x, z, a) { // vehículos del tránsito, como fila de círculos
     const c = Math.cos(a), s = Math.sin(a), l = this.yo.hl / E, w = this.yo.hw / E; for (const A of this.calle.autos) { if (!A || Math.abs(A[4] - this.y) > 3) continue; const dx = A[0] - x, dz = A[1] - z; if (dx * dx + dz * dz > (l + A[3] + 2) ** 2) continue; const cc = Math.cos(A[2]), ss = Math.sin(A[2]); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const px = x + c * i * (l - w) - (A[0] + cc * j * (A[3] - 1)), pz = z + s * i * (l - w) - (A[1] + ss * j * (A[3] - 1)), d = Math.hypot(px, pz); if (d < w + 1.05) return [px / (d || 1), pz / (d || 1), w + 1.05 - d]; } } return null;

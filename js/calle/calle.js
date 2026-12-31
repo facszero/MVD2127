@@ -24,7 +24,7 @@ const pedir = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r
 const POR = new Map(), i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), CAJA = [...LIM]; // barrios ya bajados: 'cv' va unido al Centro; 'poc' y 'pra' son mapas aparte
 export const solo = () => !!V?.solo;
 export async function prepararCalle(libre, cual) { // cual: 'cv', 'poc', 'pra' o nada (solo el Centro)
-  if (cual && !POR.has(cual)) { const v = await pedir(`calle/${cual}.json`, r => r.json()); POR.set(cual, { v, f: i16(v.suelo), n: v.norte ? i16(v.norte.b) : null }); }
+  if (cual && !POR.has(cual)) { let v = await pedir(`calle/${cual}.json`, r => r.json()); if (v.z) v = JSON.parse(await new Response(new Blob([Uint8Array.from(atob(v.z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); POR.set(cual, { v, f: i16(v.suelo), n: v.norte ? i16(v.norte.b) : null }); }
   const q = POR.get(cual || 'cv'); V = q?.v || null; FC = q?.f || null; FN = q?.n || null; BOR = V?.borde || null;
   if (V) { const xs = BOR.map(p => p[0]), zs = BOR.map(p => p[1]); LIM.splice(0, 4, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)); } else LIM.splice(0, 4, ...CAJA);
   D ||= await pedir('calle/datos.json', r => r.json()); if (libre && !solo()) T ||= await pedir('calle/terreno.json', async r => Uint8Array.from(atob((await r.json()).b), c => c.charCodeAt(0)).buffer);

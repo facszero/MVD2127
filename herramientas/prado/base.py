@@ -31,3 +31,19 @@ def raster(fs,paso=1):
         d=rasterio.open(f);a=d.read(1)[paso//2::paso,paso//2::paso];q=D();q.bounds=d.bounds;q.res=(d.res[0]*paso,d.res[1]*paso);R.D.append((q,a.copy()))
     return R
 MDT=lambda:raster(sorted(glob.glob(B+'mdt_*.tif')))
+
+# al norte de z=-1250 las capas de la Intendencia bajadas se cortan: huellas, veredas y ejes salen del modelo de Fernando
+import pyproj;_TR=pyproj.Transformer.from_crs(4326,32721,always_xy=True);NORTE_Z=-1250
+def polll(g):
+    for q in ([g['coordinates']] if g['type']=='Polygon' else g['coordinates']):
+        r=[np.stack(_TR.transform(*np.asarray(h,float)[:,:2].T),1) for h in q];p=Polygon(loc(r[0]),[loc(h) for h in r[1:]]).buffer(0)
+        yield from (s for s in (p.geoms if hasattr(p,'geoms') else [p]) if s.geom_type=='Polygon' and s.area>1)
+modelo=lambda n:json.load(open(ZIP+'modelo/'+n+'.geojson'))['features']
+_hay={g for g,_ in SIL};HUE=[(f['properties'],p) for f in modelo('huellas') for p in polll(f['geometry'])];SIL+=[(q['gid'],p) for q,p in HUE if q['gid'] not in _hay]
+_ya={(n,round(l.interpolate(.5,normalized=True).x/6),round(l.interpolate(.5,normalized=True).y/6)) for n,l in VIAS}
+for f in modelo('ejes'):
+    g=f['geometry']
+    for c in ([g['coordinates']] if g['type']=='LineString' else g['coordinates']):
+        l=LineString(loc(np.stack(_TR.transform(*np.asarray(c,float)[:,:2].T),1)));m=l.interpolate(.5,normalized=True)
+        if m.y<NORTE_Z-60:VIAS.append((f['properties']['nom_calle'] or 'S/D',l));TIPO_V.append(f['properties']['tipo'])
+ACE_N=[p for f in modelo('aceras') for p in polll(f['geometry']) if p.centroid.y<NORTE_Z]

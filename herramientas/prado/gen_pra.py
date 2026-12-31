@@ -2,7 +2,12 @@
 import sys,os,time,zlib,collections,pickle,json;AQ=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQ)
 from base import *;import base
 from shapely.geometry.polygon import orient
-from shapely import constrained_delaunay_triangles as cdt
+from shapely import constrained_delaunay_triangles as _cdt,GeometryCollection
+def cdt(p): # huellas con vértices casi alineados: se limpian y, si no hay caso, van como polígono convexo
+    for g in(p,p.simplify(.02).buffer(0),p.buffer(.01).buffer(-.01),p.convex_hull):
+        try:return _cdt(g)
+        except Exception:pass
+    return GeometryCollection()
 T0=time.time();NUC=os.environ.get('NUCLEO',os.path.join(AQ,'..','barrio'));SU=pickle.load(open(AQ+'/suelo.pkl','rb'));AL=pickle.load(open(AQ+'/alturas.pkl','rb'));HZ=pickle.load(open(AQ+'/hitos.pkl','rb'));FL=SU['FL'];gX,gZ,gNX,gNZ=SU['g'];TZ=np.load(AQ+'/traza.npy')
 def suelo(x,z):
     u=min(max((x-gX)/4,0),gNX-1.001);v=min(max((z-gZ)/4,0),gNZ-1.001);i,j=int(u),int(v);a,b=u-i,v-j
@@ -13,7 +18,8 @@ circ=LineString([(p[0],p[2]) for p in TZ]+[(TZ[0,0],TZ[0,2])]);NC=len(TZ)
 alto_pista=lambda pt:TZ[int(circ.project(pt)/circ.length*NC)%NC,1]
 AUTO=('SENDA','PEATONAL','PASAJE PEATONAL','CIRCULACION INTERNA PEATONAL');sel=[(n,l,t) for (n,l),t in zip(VIAS,TIPO_V) if l.intersects(PER.buffer(60)) and t not in AUTO];nom=[n for n,l,t in sel];ejes=[l for n,l,t in sel];te=STRtree(ejes)
 senS=[(n,l) for (n,l),t in zip(VIAS,TIPO_V) if l.intersects(PER) and t in AUTO]
-W=[];cuer={};ED={};Q_=HZ['Q']
+W=[];cuer={};ED={};TS=pickle.load(open(AQ+'/torres_sitios.pkl','rb'));Q_=HZ['Q']|TS['fuera'];MT=unary_union([s['m'] for s in TS['S']]).buffer(.4);ZT=650
+def zona_(a,b):f=lambda i,t:(i+.5*np.sign(i))*t;return '%d_%d'%(int((f(a,130)+1300)//ZT),int((f(b,170)+2300)//ZT)) # zona de carga de un sector
 for g,p,su,smin,cu,det in AL:
     if g in Q_:continue
     y_=cu[0][1]-su;enp=SU['pas'].contains(p.representative_point())
@@ -37,6 +43,10 @@ def tipo(h,rn,av,ar):
     elif h<21:L=['apto50']*4+['deco']+['ladrillo']*2+['balconlad']*2+['balcon']
     else:L=['balcon']*3+['balconlad']*4+['apto50']*2
     return L[rn.integers(len(L))]
+LEJANO=[];GA=collections.defaultdict(list)
+def compactar(): # listas a matrices: con 13 mil edificios no entrarían en memoria
+    for k,X in list(G.items()):
+        if X[0]:GA[k].append((np.array(X[0],'f4').reshape(-1,3),np.array(X[1],'f4').reshape(-1,2),np.clip(np.array(X[2]),0,255).astype('u1').reshape(-1,3)));[l.clear() for l in X]
 nf=0;ntej=0;FREN=[];MEDI=[]
 for i in I:
     g,t=cuer[i];e=ED[g];y0,y1=W[i][0],W[i][1];z=e['zona'];p=P[i].simplify(.15 if z=='B' else .6)
@@ -86,15 +96,27 @@ for i in I:
                 for f in range(int((y1-f0)//3)):
                     for k in range(int(L//4)):
                         if rn.random()<.35:xx=4*k+2;yy=f0+f*3+1.1;C.r4(xx-.5,xx+.5,yy,yy+1.2,52+int(rn.random()<.25),(255,)*3,.04)
+    if p.area>34: # volumen simple para verlo de lejos
+        r_=p.minimum_rotated_rectangle;r_=orient(r_ if p.area/r_.area>.72 else p.simplify(1.6));lod=2;sv=sec;sec='0z'+zona_(int(x//130),int(zz//170));cl=list(r_.exterior.coords);LEJANO.append((r_,y1,sec))
+        for a,b in zip(cl,cl[1:]):
+            C=Cara(a,b)
+            if C.L>1:C.r4(0,C.L,bajo,y1,2 if hf<11 else 54,osc(c,.86) if hf<11 else c)
+        sec=sv;lod=0
     te_=hf<10.5 and 40<p.area<460 and len(co)<=11 and p.area/p.convex_hull.area>.8 and rn.random()<(.72 if tp in('casa','casona','quinta') else .25)
     rc=[hx('b9b2a8'),hx('a9a6a0'),hx('a5654c'),hx('c6c1b8'),hx('99958e')][rn.integers(5)];d_=min(3.4,p.area/p.length*.95);ct=osc(hx('b5583a') if rn.random()<.75 else hx('6f6a66'),rn.uniform(.85,1.05))
     if te_ and not lejos and y1+d_*.55>alto_pista(pm0)-2.6:te_=False
+    if p.area>34:
+        lod=2;sv=sec;sec=LEJANO[-1][2]
+        if te_ and len(LEJANO[-1][0].exterior.coords)==5:talud(LEJANO[-1][0],y1-.05,y1+d_*.6,d_,ct,2)
+        else:techo(LEJANO[-1][0],y1,ct if te_ else rc)
+        sec=sv
     for lod in(0,1):
         if te_:
             try:talud(p.buffer(.4,join_style=2),y1-.05,y1+d_*.6,d_,ct,5)
             except Exception:techo(p,y1,rc)
         else:techo(p,y1,rc)
     lod=0;ntej+=te_
+    if len(LEJANO)%700==0 and p.area>34:compactar()
     if te_ and lejos and rn.random()<.5: # chimenea
         k=p.representative_point();cubo(k.x+rn.uniform(-1,1),k.y+rn.uniform(-1,1),0,.7,.7,y1,y1+d_*.6+1.1,4,(225,205,190))
     if lejos and not te_ and p.area>80:
@@ -111,6 +133,7 @@ muro=lambda x,z,r=.5:len(tr.query(Point(x,z),predicate='dwithin',distance=r))>0 
 EXTRA=[]
 def sector(x,z,k='0v'):
     global sec;sec=k+'%d_%d'%(int(x//130),int(z//170))
+compactar()
 # puentes del Miguelete: tablero, barandas de balaustres y arco oscuro en cada cara
 RU=lambda a,b:(np.hypot(b[0]-a[0],b[1]-a[1]),np.arctan2(b[1]-a[1],b[0]-a[0]))
 gr=collections.defaultdict(list)
@@ -138,7 +161,7 @@ print('puentes',len(PUEN))
 nr=0;rz=0
 for x1,z1,x2,z2,pad in json.load(open(ZIP+'frentes.json')):
     a,b=(x1+850,z1-80),(x2+850,z2-80);L=np.hypot(a[0]-b[0],a[1]-b[1]);m=Point((a[0]+b[0])/2,(a[1]+b[1])/2)
-    if L<3.5 or not PER.contains(m) or tope(m.x,m.y)>.5:continue
+    if L<3.5 or not PER.contains(m) or tope(m.x,m.y)>.5 or MT.distance(m)<3.5:continue
     s=LineString([a,b]);js=[I[j] for j in tr.query(s.buffer(1.6),predicate='intersects')];s=s.difference(unary_union([P[j].buffer(1.5) for j in js])) if js else s
     if SU['cal'].intersects(s) or SU['agua'].intersects(s):s=s.difference(SU['cal'].buffer(.6)).difference(SU['agua'])
     rn=np.random.default_rng(int(pad or 1)%99991);u=rn.random();gran=L>25
@@ -178,6 +201,7 @@ for n_,l in [(n,l) for n,l in zip(nom,ejes)]+senS:
                 o=6
             o+=0 if pq else .6;x,z=p0.x-dz*sg*o,p0.y+dx*sg*o;pt=Point(x,z);al=4.2 if en or pq else 8.2
             if muro(x,z,.8) or SU['agua'].distance(pt)<.6 or tope(x,z)>.6 or SU['cal'].contains(pt) or circ.distance(pt)<11.5 and alto_pista(pt)<suelo(x,z)+al+3.5 or any(np.hypot(x-f[0],z-f[2])<14 for f in FAR[-60:]):continue
+            if MT.contains(pt):continue
             sector(x,z,'1v');farol(x,z,dz*sg,-dx*sg,al,0 if al<5 else 2.2);nfa+=1
             if pq and j%2==0: # banco de listones
                 xb,zb=x-dz*sg*.3+dx*2.4,z+dx*sg*.3+dz*2.4
@@ -187,7 +211,7 @@ print('faroles',nfa)
 narb=0;ARB=collections.defaultdict(list);GRU=[]
 for x,z,h in SU['arb']:
     pt=Point(x,z)
-    if not SU['tierra'].contains(pt) or muro(x,z,.9) or tope(x,z)>1.6 or SU['agua'].distance(pt)<.8 or SU['cal'].contains(pt) and SU['ace'].distance(pt)>.8 and SU['pas'].distance(pt)>.8:continue
+    if MT.contains(pt) or not SU['tierra'].contains(pt) or muro(x,z,.9) or tope(x,z)>1.6 or SU['agua'].distance(pt)<.8 or SU['cal'].contains(pt) and SU['ace'].distance(pt)>.8 and SU['pas'].distance(pt)>.8:continue
     y=suelo(x,z);h=min(max(h,3.4),27.);dc=circ.distance(pt);en=par.contains(pt)
     if dc<16.5:h=min(h,(alto_pista(pt)-3.4-y)/1.14)
     elif dc<16.5+h*.3:h=min(h,(dc-11.5)/.36) if y+h>alto_pista(pt)-3 else h
@@ -197,6 +221,11 @@ for x,z,h in SU['arb']:
     ARB[kk].append((x,z));narb+=1;sector(x,z,'1v');rn=np.random.default_rng(abs(int(x*7+z*131)));u=rn.random();con=h>9 and en and u<.12;alto_=h>15
     r=h*(.17 if con else .36 if h<10 else .33);tono=rn.random();tc=hx('8a7058') if not alto_ else hx('a89a86')
     T_=((.84,1.,.72),(.72,.96,.62),(.95,1.,.60),(.70,.92,.72),(1.,.86,.46))[4 if tono>.93 and not con else int(tono*4.2)%4]
+    if narb%1500==0:compactar()
+    if h>7:
+        lod=2;sv=sec;sec='0z'+zona_(int(x//130),int(z//170));g_=225;cg=tuple(min(255,int(g_*t)) for t in T_)
+        for dx,dz in((1,0),(0,1)):q((x-dx*r,y+h*.2,z-dz*r),(x+dx*r,y+h*.2,z+dz*r),(x+dx*r,y+h,z+dz*r),(x-dx*r,y+h,z-dz*r),56,cg)
+        sec=sv
     for lod in(0,1):
         cubo(x,z,rn.random(),.26+h*.012,.26+h*.012,y-.15,y+h*(.5 if not con else .25),0,tc)
         if con: # conífera: pisos que se afinan
@@ -227,18 +256,22 @@ for (s0,x0,z0,h0,nx0,nz0),(s1,x1,z1,h1,nx1,nz1) in zip(PTE,PTE[1:]):
 lod=0;print('viaducto: puntos',len(PTE),'pendiente max',max(abs(b[3]-a[3])/max(.3,b[0]-a[0]) for a,b in zip(PTE,PTE[1:])))
 FUT=[];exec(compile(open(AQ+'/futuro_pra.py').read(),'futuro_pra.py','exec'))
 exec(compile(open(AQ+'/vida_pra.py').read(),'vida_pra.py','exec'))
-out=[];tri=[0,0]
-for (k,ld),(p,u,c) in sorted(G.items()):
-    if not p:continue
-    p=np.array(p,float).reshape(-1,3);u=np.clip(np.array(u),0,1);c=np.clip(np.array(c),0,255).astype('u1').reshape(-1,3);n=len(p)//4;ix=(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).reshape(-1,3);V=p[ix];ar=np.linalg.norm(np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]),axis=1);ix=ix[ar>1e-4]
+compactar();out=[];tri=[0,0,0]
+for (k,ld),L_ in sorted(GA.items()):
+    p,u,c=(np.concatenate([l[j] for l in L_]) for j in range(3));L_.clear();p=p.astype(float);u=np.clip(u,0,1);n=len(p)//4;ix=(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).reshape(-1,3);V=p[ix];ar=np.linalg.norm(np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]),axis=1);ix=ix[ar>1e-4]
     assert np.isfinite(p).all();tri[ld]+=len(ix);out.append((int(k[0]),k[1:],ld,p,np.round(u.reshape(-1,2)*65535).astype('u2'),c,ix))
 # edificios del modelo: teja lisa; la coordenada de textura cambia con la orientación para que las aristas queden vivas
 gam=lambda c:np.clip(255*(c/255.)**1.35*.98,0,255).astype('u1')
 jun=collections.defaultdict(list)
+from hitos_comp import grandes
 for k,a,b,ld,p,c in HZ['N']:jun[a,b,ld].append((p,c))
-for (a,b,ld),L in sorted(jun.items()):
+for k,a,b,ld,p,c in HZ['N']:
+    if ld==1:
+        p,c=grandes(p,c)
+        if len(p):jun['z'+zona_(a,b),0,2].append((p,c))
+for (a,b,ld),L in sorted(jun.items(),key=lambda t:str(t[0])):
     p=np.concatenate([l[0] for l in L]);c=np.concatenate([l[1] for l in L]);n=np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]);n/=np.maximum(np.linalg.norm(n,axis=1),1e-9)[:,None];h_=np.round(n*4).astype(int)+4;id_=h_[:,0]*81+h_[:,1]*9+h_[:,2];uv=np.stack([(2.3+.4*(id_%27)/27)/8,(.3+.4*(id_//27)/27)/8],-1)
-    out.append((0,'h%d_%d'%(a,b),ld,p.reshape(-1,3),np.repeat(np.round(uv*65535).astype('u2'),3,0),gam(c.reshape(-1,3)),np.arange(len(p)*3).reshape(-1,3)));tri[ld]+=len(p)
+    out.append((0,'h'+a if ld==2 else 'h%d_%d'%(a,b),ld,p.reshape(-1,3),np.repeat(np.round(uv*65535).astype('u2'),3,0),gam(c.reshape(-1,3)),np.arange(len(p)*3).reshape(-1,3)));tri[ld]+=len(p)
 cp=np.concatenate([c[0] for c in HZ['CA']]);cu=np.concatenate([c[1] for c in HZ['CA']]);out.append((7,'v',0,cp.reshape(-1,3),np.round(cu.reshape(-1,2)*65535).astype('u2'),np.full((len(cp)*3,3),255,'u1'),np.arange(len(cp)*3).reshape(-1,3)))
 pickle.dump(dict(out=out,pte=dict(p=[[round(float(v),2) for v in r[1:4]] for r in PTE],w=puente.W_-.2,ruta=RVIA,salida=[round(float(v),1) for v in(*(puente.marco(-26)[0]+puente.marco(-26)[1]*2.7),*(puente.marco(-20)[0]+puente.marco(-20)[1]*2.7))]),fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,sal=SAL,nieb=NIEB,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+HZ['MU']+EXTRA+GRU),open(AQ+'/gen.pkl','wb'))
 print('segundos',round(time.time()-T0),'tri LOD0/1',tri,'mallas',len(out),'carteles',len(CART),'rutas',len(RUT),'lineas',len(LIN),dict(stats))

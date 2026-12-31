@@ -1,7 +1,8 @@
 # Capa 2127 del Prado: discreta en el parque y fuerte en Paso Molino. Los edificios importantes quedan intactos.
 rn=np.random.default_rng(2127)
 def fq(a,b,c,e,u,col):FUT.append(((a,b,c,e),u,col))
-for x,z,h,r in((-960,-900,104,12),(-1010,-300,128,14),(-700,120,96,11),(-520,420,118,13),(-420,-1080,110,12),(250,-1420,124,13),(620,-1330,92,11),(120,640,132,14),(700,620,98,11),(1680,-700,120,13),(1720,-60,104,12),(1240,640,112,12)):
+_LI=PER.buffer(300).exterior
+for x,z,h,r in [(*_LI.interpolate((k+.35)/15,normalized=True).coords[0],float(rn.uniform(92,134)),float(rn.uniform(11,14.5))) for k in range(15)]:
     y=suelo(x,z)-1;k=rn.integers(4);n=rn.integers(5,8);a0=rn.random();u0=.5+k*.125;yy=y;cN=[(60,230,255),(255,80,160),(255,180,60)][k%3]
     for f,al in((1,.55),(.82,.3),(.6,.15)):
         y2=yy+h*al;Q=[(x+r*f*np.cos(a0+2*np.pi*j/n),z+r*f*np.sin(a0+2*np.pi*j/n)) for j in range(n)]
@@ -39,12 +40,12 @@ for a,b,yb,y1,i in sorted(MEDI,key=lambda m:-(m[3]-m[2])*min(16,np.hypot(m[0][0]
     puestos.append((x,z));y=y1-1.2-h;m=C.L/2;c=NE[rf.integers(5)];en(C,m-w/2,m+w/2,y,y+h,.34,afiche(int(rf.integers(12))),(255,)*3);cuenta['murales']+=1
     for x0,x1,ya,yc in((m-w/2-.3,m+w/2+.3,y-.3,y-.08),(m-w/2-.3,m+w/2+.3,y+h+.08,y+h+.3),(m-w/2-.3,m-w/2-.08,y-.3,y+h+.3),(m+w/2+.08,m+w/2+.3,y-.3,y+h+.3)):en(C,x0,x1,ya,yc,.38,None,c)
 # 2. cornisas y aristas encendidas en frentes de avenida
-AVE=('AGRACIADA','MILLAN');_=('26 DE MARZO','ESPAÑA','AV BRASIL','RBLA','HERRERA','BENITO BLANCO','GABRIEL A','ELLAURI','BONAVITA','21 DE SET','CHUCARRO','MASINI')
+AVE=('AGRACIADA','MILLAN','19 DE ABRIL','BV ');_=('26 DE MARZO','ESPAÑA','AV BRASIL','RBLA','HERRERA','BENITO BLANCO','GABRIEL A','ELLAURI','BONAVITA','21 DE SET','CHUCARRO','MASINI')
 for a,b,ys,y1,calle,i in [FREN[k] for k in rf.permutation(len(FREN))]:
     C=Cara(a,b);h=y1-ys;x,_,z=C.p(C.L/2,0,.3);av=any(k in calle for k in AVE)
     if C.L<5 or h<(4.6 if 'AGRACIADA' in calle else 9) or not despejado(x,z,y1,1):continue
     c=int(rf.integers(5))
-    if len(CORN)<330 and rf.random()<(.8 if av else .1):CORN.append((*C.p(0,y1+.12,.26),*C.p(C.L,y1+.12,.26),c));cuenta['cornisas']+=1
+    if len(CORN)<460 and rf.random()<(.8 if av else .1):CORN.append((*C.p(0,y1+.12,.26),*C.p(C.L,y1+.12,.26),c));cuenta['cornisas']+=1
     if av and h>5.5 and rf.random()<.45:
         for s_ in((.25,) if rf.random()<.5 else (.25,C.L-.25)):en(C,s_-.09,s_+.09,ys+3.4,y1-.2,.3,None,osc(NE[c],.9));cuenta['aristas']+=1
 # 3. azoteas: módulos, jardines bajo cúpula, mástiles, molinos y plataformas de aerotaxi
@@ -57,7 +58,7 @@ for j_ in rf.permutation(len(I)):
     if any(I[k]!=i and W[I[k]][1]>y+.2 for k in tr.query(p.buffer(-.5),predicate='intersects')):continue
     r0=maximum_inscribed_circle(p,.3);x,z=r0.coords[0];R_=r0.length
     if R_<3.4:continue
-    if any(np.hypot(x-u,z-v)<70 for u,v in azot) or not despejado(x,z,y+14,R_) or len(azot)>=46:continue
+    if any(np.hypot(x-u,z-v)<70 for u,v in azot) or not despejado(x,z,y+14,R_) or len(azot)>=90:continue
     azot.append((x,z));sector(x,z);co=list(p.minimum_rotated_rectangle.exterior.coords);an=np.arctan2(co[1][1]-co[0][1],co[1][0]-co[0][0]);c=NE[rf.integers(5)];u=rf.random()
     if R_>5.6 and u<.6: # plataforma de aerotaxi
         r=min(R_-.4,8.5);yp=y+2.6;cuenta['plataformas']+=1
@@ -120,7 +121,7 @@ for d,c in((6.9,NE[0]),(-6.9,NE[1])):
         ant=k
 # Miguelete: hilo de luz en las dos orillas, a ras del agua
 from shapely.geometry import LinearRing
-for g_ in SU['agua'].geoms:
+for g_ in (SU['agua'].geoms if hasattr(SU['agua'],'geoms') else [SU['agua']]):
     l=LineString(g_.exterior.coords);ant=None
     for s in np.arange(0,l.length,4.):
         p0=l.interpolate(s);ok=PER.contains(p0) and not SU['cal'].buffer(4).contains(p0);k=(p0.x,suelo(p0.x,p0.y)+.35,p0.y) if ok else None

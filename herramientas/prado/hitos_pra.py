@@ -17,10 +17,10 @@ for t in usa:
     else:gr.append((t,a))
 i=j=0
 for t,a in gr:
-    w,h=292,73;y=512+j*h
+    w,h=256,64;y=512+j*h
     if y+h>S:raise SystemExit('no entran')
     A.paste(a.resize((w,h),Image.LANCZOS),(i*w,y));UV[t]=(i*w,y,w,h);i+=1
-    if i==7:i=0;j+=1
+    if i==8:i=0;j+=1
 A.save('carteles.png');print('carteles',len(UV))
 # grupos
 N=[];CA=[];ras={};MU=[];VIAD=[]
@@ -55,7 +55,7 @@ def sale(k,L,cat):
 def cart(L):
     for q in L:
         x,y,w,h=UV[q['map']];u=q['u'].copy();u=np.stack([(x+1+np.clip(u[...,0],0,1)*(w-2))/S,(y+1+(1-np.clip(u[...,1],0,1))*(h-2))/S],-1);CA.append((q['p'],u))
-RS=.5;rx,rz=-850,-1280;RN=(int(2400/RS),int(1800/RS));TOP=np.full((RN[1],RN[0]),-99.);TR=Affine(RS,0,rx,0,RS,rz)
+RS=.5;rx,rz=-1400,-2400;RN=(int(3400/RS),int(3900/RS));TOP=np.full((RN[1],RN[0]),-99.,'f4');TR=Affine(RS,0,rx,0,RS,rz)
 def raster_(p,v,fn=np.maximum):
     o=np.argsort(v);sh=[(Polygon(t[:,[0,2]]),float(h)) for t,h in zip(p[o],v[o]) if abs((t[1,0]-t[0,0])*(t[2,2]-t[0,2])-(t[2,0]-t[0,0])*(t[1,2]-t[0,2]))>.02]
     return sh

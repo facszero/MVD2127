@@ -5,8 +5,13 @@ from shapely.affinity import translate
 from scipy import ndimage as nd
 from rasterio import features
 from affine import Affine
-T0=time.time();T=MDT();X0,Z0,NX,NZ=-1160,-1640,790,640
-gx,gz=np.meshgrid(X0+4*np.arange(NX),Z0+4*np.arange(NZ));a=np.stack([T(gx+i,gz+j) for i,j in((0,0),(1,0),(-1,0),(0,1),(0,-1))]);FL=np.nanmedian(np.where(np.isnan(a).all(0),-99,a),0);bad=FL<-90;ii=nd.distance_transform_edt(bad,return_distances=False,return_indices=True);FL=FL[tuple(ii)];FL=nd.gaussian_filter(FL,.6)
+T0=time.time();T=MDT();X0,Z0,NX,NZ=-1720,-2720,1010,1130
+gx,gz=np.meshgrid(X0+4*np.arange(NX),Z0+4*np.arange(NZ));a=np.stack([T(gx+i,gz+j) for i,j in((0,0),(1,0),(-1,0),(0,1),(0,-1))]);FL=np.nanmedian(np.where(np.isnan(a).all(0),-99,a),0);bad=FL<-90
+# esquina norte sin hoja de terreno: se interpola con la cota de cada huella del modelo
+from scipy.interpolate import griddata
+_A=[(r[1].representative_point().x,r[1].representative_point().y,r[2]) for r in pickle.load(open('alturas.pkl','rb')) if r[1].centroid.y<-1950];_j,_i=np.nonzero(~bad&(gz<-1900)&(gz>-1996));_A=np.array(_A+[(gx[j,i],gz[j,i],FL[j,i]) for j,i in zip(_j[::9],_i[::9])]);_k=bad&(gz<-1950)
+_v=griddata(_A[:,:2],_A[:,2],(gx[_k],gz[_k]),'linear');_n=griddata(_A[:,:2],_A[:,2],(gx[_k],gz[_k]),'nearest');_s=np.where(_k,0.,FL);_s[_k]=np.where(np.isnan(_v),_n,_v);FL=np.where(_k,nd.gaussian_filter(np.where(_k|~bad,_s,np.nanmedian(_n)),2.5),FL);bad&=~_k
+ii=nd.distance_transform_edt(bad,return_distances=False,return_indices=True);FL=FL[tuple(ii)];FL=nd.gaussian_filter(FL,.6)
 U=lambda L:make_valid(unary_union([p.buffer(0) for p in L]));Z=PER.buffer(120);cl=lambda n:[p for f in capa(n) for p in polis(f['geometry']) if p.intersects(Z)]
 def suelo(x,z):
     u=np.clip((np.asarray(x)-X0)/4,0,NX-1.001);v=np.clip((np.asarray(z)-Z0)/4,0,NZ-1.001);i,j=u.astype(int),v.astype(int);a,b=u-i,v-j
@@ -33,7 +38,7 @@ for b in PUE:
             if z_.contains(pt):t=q.project(pt)/q.length;FN[j,i]=b['y'][0]*(1-t)+b['y'][1]*t
 FL=FN
 esp=[(f['properties'],p) for f in capa('cb_v_sig_espacios_publicos') for p in polis(f['geometry']) if p.intersects(Z)];pasto=U([p for q,p in esp]).simplify(.3)
-ace=U(cl('cb_v_sig_aceras')).simplify(.22);man=U(cl('cb_v_sig_manzanas_materializadas')).simplify(.3);tierra=Z.buffer(1)
+AN_N=[p for p in ACE_N if p.intersects(Z)];ace=U(cl('cb_v_sig_aceras')+AN_N).simplify(.22);man=U(cl('cb_v_sig_manzanas_materializadas')+[Polygon(p.exterior).buffer(-.5) for p in AN_N]).simplify(.3);tierra=Z.buffer(1)
 azip=U([p for f in json.load(open(ZIP+'modelo/aceras.geojson'))['features'] for p in [__import__('shapely').geometry.shape(f['geometry'])]]) if 0 else None
 import pyproj;TR=pyproj.Transformer.from_crs(4326,32721,always_xy=True)
 def llp(g):
@@ -45,7 +50,14 @@ apar=U([p for f in json.load(open(ZIP+'modelo/aceras.geojson'))['features'] for 
 sal=[];FM=nd.minimum_filter(FL,9)
 def malla(nombre,g,col,dy=0.,paso=16,var=0,plano=None):
     P=[];I=[];C=[];rg=np.random.default_rng(3);partes=[p for p in (g.geoms if hasattr(g,'geoms') else [g]) if p.geom_type=='Polygon' and p.area>.05]
-    for p in partes:
+    gr=[]
+    for p in partes: # las piezas enormes se parten primero en cuadros de 192 m: recortar la entera en cada celda es lentísimo
+        x0,z0,x1,z1=p.bounds
+        if max(x1-x0,z1-z0)<400:gr.append(p);continue
+        for i in range(int(np.floor(x0/192)),int(np.floor(x1/192))+1):
+            for j in range(int(np.floor(z0/192)),int(np.floor(z1/192))+1):
+                c=p.intersection(box(i*192,j*192,(i+1)*192,(j+1)*192));gr+=[r for r in (c.geoms if hasattr(c,'geoms') else [c]) if r.geom_type=='Polygon' and r.area>.03]
+    for p in gr:
         x0,z0,x1,z1=p.bounds
         for i in range(int(np.floor(x0/paso)),int(np.floor(x1/paso))+1):
             for j in range(int(np.floor(z0/paso)),int(np.floor(z1/paso))+1):
@@ -70,7 +82,7 @@ for b in PUE: # el rebaje del cauce no toca el tablero
     q=LineString(b['l']);z_=q.buffer(b['w']+3,cap_style='flat');k=contains_xy(z_,gx,gz);FL=np.where(k,FN,FL)
 RV=U([l.buffer(AN(n),cap_style='round') for n,l in veh]);RS=U([l.buffer(1.7) for n,l in sen_]);TAB=U([LineString(b['l']).buffer(b['w']-1.2,cap_style='flat') for b in PUE])
 par=make_valid(pasto.buffer(0));rv=r_(RV,ace) ;manz=r_(man,ace,par);acez=r_(ace.union(apar.intersection(par.buffer(3)).difference(RV.buffer(-.2))));cal=r_(Z,manz,par,ace).union(r_(RV.intersection(par.buffer(1)),ace));cal=make_valid(cal);acez=make_valid(acez.difference(cal));pas=r_(par,cal,acez);senda=make_valid(RS.intersection(pas));aguaz=agua;pas=make_valid(pas.difference(senda))
-malla('debajo',Z,(84,84,90),-.3,24);EJ=U([l.buffer(10) for n,l in veh]);malla('calzada',make_valid(cal.intersection(EJ)),(76,75,75),0,16);ORI=make_valid(cal.difference(EJ).intersection(agua.buffer(38)));malla('ribera',ORI,(104,126,68),0,10,.05);malla('explanada',make_valid(cal.difference(EJ).difference(ORI)),(126,122,110),0,16);malla('manzanas',manz,(116,128,94),.08,24,.035)
+malla('debajo',Z,(84,84,90),-.3,24);EJ=U([l.buffer(10) for n,l in veh]);malla('calzada',make_valid(cal.intersection(EJ)),(76,75,75),0,16);ORI=make_valid(cal.difference(EJ).intersection(agua.buffer(38).union(box(-4000,-4000,4000,NORTE_Z))));malla('ribera',ORI,(104,126,68),0,10,.05);malla('explanada',make_valid(cal.difference(EJ).difference(ORI)),(126,122,110),0,16);malla('manzanas',manz,(116,128,94),.08,24,.035)
 bo=make_valid(acez.buffer(0).difference(acez.buffer(-.28,join_style=2)));malla('aceras',make_valid(acez.buffer(-.28,join_style=2)),(158,146,124),.12,24,.03);malla('cordones',make_valid(bo.intersection(cal.buffer(.4,quad_segs=1))),(190,184,170),.13,48);malla('manzanas2',make_valid(bo.difference(cal.buffer(.4,quad_segs=1))),(158,146,124),.12,48)
 malla('pasto',make_valid(pas),(106,142,66),.08,12,.055);malla('senderos',senda,(196,160,112),.11,14,.04);malla('agua',aguaz,(70,110,112),0,10)
 ma=[];nod={};CEB=[]
@@ -104,8 +116,8 @@ tz=np.array(json.load(open(ZIP+'explorador/entorno.json'))['trees']);arb=[(float
 pickle.dump(dict(FL=FL,g=(X0,Z0,NX,NZ),mallas=sal,arb=arb,cal=make_valid(cal.difference(agua.difference(RV))),ace=acez,pas=make_valid(par),tierra=tierra,agua=agua,pue=PUE,sen=senda),open('suelo.pkl','wb'));print('puentes',[(b['n'],round(LineString(b['l']).length)) for b in PUE],'arboles',len(arb),'rango',FL.min().round(1),FL.max().round(1),'seg',round(time.time()-T0))
 if __name__=='__main__':
     import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
-    fg,ax=plt.subplots(figsize=(26,19))
+    fg,ax=plt.subplots(figsize=(24,26))
     for n,p,i,c in sal:
         if n in('fondo','debajo'):continue
         ax.add_collection(__import__('matplotlib.collections',fromlist=['x']).PolyCollection(p[i][:,:,[0,2]],facecolors=c[i[:,0]]/255.,edgecolors='none'))
-    ax.plot(*PER.exterior.xy,'m-');ax.set_xlim(-830,1500);ax.set_ylim(450,-1260);ax.set_aspect('equal');plt.tight_layout();plt.savefig('/tmp/suelop.png',dpi=70)
+    ax.plot(*PER.exterior.xy,'m-');ax.set_xlim(-1340,1940);ax.set_ylim(1400,-2330);ax.set_aspect('equal');plt.tight_layout();plt.savefig('/tmp/suelop.png',dpi=70)
