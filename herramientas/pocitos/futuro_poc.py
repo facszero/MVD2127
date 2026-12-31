@@ -152,4 +152,5 @@ for m in PUERTO['muelles']:
         w=m.area/C.L/2
         for d in(-1.16,1.16):a,b=C.p(1,0,-w+d),C.p(C.L-1,0,-w+d);fcaja(a[::2],b[::2],.08,ag+.95,ag+1.0,NE[0])
 HOL=[(1206,-718,suelo(1206,-718)+30,2),(425,150,suelo(425,150)+30,0),(1420,-1690,suelo(1420,-1690)+50,1),(1812,-1128,ag+26,3),(1676,-1336,suelo(1676,-1336)+30,2),(176,-99,suelo(176,-99)+44,1),(1534,-900,suelo(1534,-900)+36,0)]
+exec(compile(open(AQ+'/torres_viste.py').read(),'torres_viste.py','exec'))
 print('capa 2127',dict(cuenta),'planos',len(FUT))

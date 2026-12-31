@@ -32,3 +32,4 @@ Al sur de Trouville no hay hoja de alturas: 128 edificios de fondo llevan una al
 - `futuro_poc.py`: murales de luz en medianeras, cornisas y aristas, módulos, cúpulas, mástiles, molinos y plataformas en azoteas comunes, línea de luz de la rambla, anillos en palmeras, tótems, tres puentes en el World Trade Center y tres plataformas flotantes en el Puertito. Respeta la pista y no toca los demás emblemáticos.
 - Usa el atlas `mapa/centro_futuro.webp`. Se guarda en las zonas 8 y 9, por celdas de 400 m.
 - Pocitos es al atardecer (`js/circuits.js`); `LIBRE_POC_DIA` es el mismo paseo de día, con el botón "Hora".
+- `torres_poc.py` ubica nueve torres residenciales de 142 a 186 m: libera los lotes de casas y edificios comunes que ocupan (74 siluetas). `torres_viste.py` las viste y enciende. Para sumar o quitar una, editar `SITIOS`.

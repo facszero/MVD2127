@@ -12,6 +12,8 @@ alto_pista=lambda pt:TZ[int(circ.project(pt)/circ.length*NC)%NC,1]
 ejes=[l for n,l in VIAS if l.intersects(PER.buffer(60))];nom=[n for n,l in VIAS if l.intersects(PER.buffer(60))];te=STRtree(ejes)
 import lugares;OSMPOLI={t['name']:[lugares.N[a] for a in nd if a in lugares.N] for nd,t in lugares.W.values() if t.get('name')=='Castillo Pittamiglio' and len(nd)>3}
 PIT=Polygon(OSMPOLI['Castillo Pittamiglio']).buffer(-1)
+EMB={185564716,185564720,185574334,185774651,185777467,185777469,185777486,185777500,185777501,185777502,185777503,185777505,185777539,185777542,185777544,185777546,185777571,185777928,185778070,185778145,185778148,185778263,185778866,185778946,185779167,185780180,185780396,185780454,185784207,185789120,185789197,185789215,185789339,185789381,185789462}
+exec(compile(open(AQ+'/torres_poc.py').read(),'torres_poc.py','exec'))
 W=[];cuer={};ED={}
 for g,p,su,smin,cu,det in AL:
     if cu[0][0].area<9 or p.intersects(PIT) and not det:continue
@@ -171,5 +173,5 @@ for (k,ld),(p,u,c) in sorted(G.items()):
     if not p:continue
     p=np.array(p,float).reshape(-1,3);u=np.clip(np.array(u),0,1);c=np.clip(np.array(c),0,255).astype('u1').reshape(-1,3);n=len(p)//4;ix=(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).reshape(-1,3);V=p[ix];ar=np.linalg.norm(np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]),axis=1);ix=ix[ar>1e-4]
     assert np.isfinite(p).all();tri[ld]+=len(ix);out.append((int(k[0]),k[1:],ld,p,np.round(u.reshape(-1,2)*65535).astype('u2'),c,ix))
-pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA),open(AQ+'/gen.pkl','wb'))
+pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA+TOR_MU),open(AQ+'/gen.pkl','wb'))
 print('segundos',round(time.time()-T0),'fachadas',nf,'tri LOD0/1',tri,'mallas',len(out),'carteles',len(CART),'rutas',len(RUT),'lineas',len(LIN),dict(stats))
