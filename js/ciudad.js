@@ -4,16 +4,17 @@ import { prepararCalle, datosCV } from './calle/calle.js';
 import { suelo as sueloCentro } from './centro.js';
 import { suelo as sueloCV } from './cv.js';
 import { suelo as sueloPoc } from './poc.js';
+import { suelo as sueloPra } from './pra.js';
 
-export const detalle = { k: 1 };
-const datos = new Map(); let imgs = null; // los barrios comparten el atlas del Centro
+export const detalle = { k: 1 }, APARTE = { poc: sueloPoc, pra: sueloPra }; // barrios que no tocan el Centro: cada uno es un mapa solo
+const datos = new Map(); let imgs = null, carteles = null; // los barrios comparten el atlas del Centro
 const bajar = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
 const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
 
 // baja y descomprime una sola vez; el archivo guarda diferencias en zigzag con los bytes altos y bajos separados
 export async function prepararCiudad(def) {
-  if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv') ? 'cv' : M.includes('poc') ? 'poc' : null); for (const k of datos.keys()) if ((k === 'poc') !== M.includes('poc')) datos.delete(k); /* Pocitos y el Centro no conviven en memoria */ imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
-  for (const m of M) if (!datos.has(m)) await prepararMapa(m);
+  if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv') ? 'cv' : M.find(m => APARTE[m]) || null); for (const k of datos.keys()) if (!M.includes(k) && (APARTE[k] || APARTE[M[0]])) datos.delete(k); /* los mapas aparte no conviven en memoria */ imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
+  for (const m of M) if (!datos.has(m)) await prepararMapa(m); if (M.includes('pra')) carteles ||= await imagen('mapa/pra_carteles.webp');
 }
 async function prepararMapa(m) {
   const b = 'mapa/' + m, [J, X] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json())]);
@@ -46,9 +47,11 @@ export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
       { float o=.5+.5*sin(vW.x*.017+sin(vW.z*.013)*2.),e=exp(-max(vA,0.)*.075);vec3 c=mix(mix(cA,vec3(1.,.55,.25),.45),mix(cB,vec3(.35,.45,1.),.35),smoothstep(.25,.75,o));
         totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.62,.66,1.)*${base.toFixed(3)}+c*e*${k.toFixed(3)}*(.65+.35*cos(vW.x*.09+vW.z*.07))); }`); }; m.customProgramCacheKey = () => 'calle' + base + k; return m; };
   const edif = calle(new THREE.MeshStandardMaterial({ map: tx[0], normalMap: q.sombras ? tx[1] : null, metalnessMap: tx[2], roughnessMap: tx[2], emissiveMap: tx[3], emissive: '#fff', emissiveIntensity: dia ? 0.12 : 0.5 + a.noche * 1.15, roughness: 1, metalness: dia ? 0.35 : 0.8, color: dia ? '#efece6' : '#a9a5c4', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.46 }), dia ? 0.03 : 0.12, dia ? 0.05 : 0.85);
+  if (M.includes('pra')) { const f = edif.onBeforeCompile; edif.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(vMapUv.x<.125&&vMapUv.y>.875)diffuseColor.rgb*=vec3(2.2,2.7,2.1);'); }; edif.customProgramCacheKey = () => 'callepra'; edif.metalness *= 0.35; } // el follaje del parque recibe más luz
   const piso = calle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: dia ? 0.9 : 0.42, metalness: dia ? 0 : 0.15, side: THREE.DoubleSide }), dia ? 0.02 : 0.08, dia ? 0.03 : 0.5);
   const br = 0.9 + a.noche * 0.8, fut = { 8: new THREE.MeshBasicMaterial({ map: tx[4], vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br) }), 9: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 0.8) }), 10: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 1.3) }) }, vivos = [];
-  clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; // 11 a 13: árboles y toldos que en carrera ocuparía la pista
+  if (M.includes('pra')) { piso.roughness = 0.92; piso.metalness = 0; }
+  clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; if (M.includes('pra')) { fut[14] = agua(def, up); const t = new THREE.Texture(carteles); t.flipY = false; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; fut[15] = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, color: new THREE.Color().setScalar(dia ? 0.95 : 1.05), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); } // 11 a 13: árboles y toldos que en carrera ocuparía la pista
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
   const armar = ({ P, U, C, I, n }, zona, clave, alt) => {
     const g = new THREE.BufferGeometry();
@@ -58,21 +61,21 @@ export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
     return m;
   };
   const grupos = new Map(), nivel = q.sombras ? 2 : q.bloom ? 1 : 0;
-  for (const nm of M) { const d = datos.get(nm), G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1])), alt = { cv: sueloCV, poc: sueloPoc }[nm] || sueloCentro, quitar = nm === 'centro' && M.includes('cv') ? datosCV().quitar : null, lejos = def.real === 'cv' && nm === 'centro'; // en la carrera de Ciudad Vieja el Centro es fondo
+  for (const nm of M) { const d = datos.get(nm), G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1])), alt = APARTE[nm] || (nm === 'cv' ? sueloCV : sueloCentro), quitar = nm === 'centro' && M.includes('cv') ? datosCV().quitar : null, lejos = def.real === 'cv' && nm === 'centro'; // en la carrera de Ciudad Vieja el Centro es fondo
   for (let e = G.next(); !e.done;) {
     const { zona, clave, lod, indice } = e.value, doble = hay.has(zona + clave), fino = !lejos && (nivel === 2 || (nivel === 1 && [0, 5, 6].includes(zona)));
-    if (def.libre ? zona === 3 && ['aceras', 'marcas'].includes(clave) : zona > 10) { e = G.next(true); continue; }
+    if (def.libre ? zona === 3 && ['aceras', 'marcas'].includes(clave) : zona > 10 && zona < 14) { e = G.next(true); continue; }
     if ((doble && !lod && !fino) || (nivel === 0 && clave === 'mob')) { e = G.next(true); continue; }
     const { P, U, C, I, n } = G.next(false).value; e = G.next(); for (const [k, c] of quitar?.[indice] || []) I.fill(0, k * 3, (k + c) * 3);
     if (zona > 7 && zona !== 11) { const g = new THREE.BufferGeometry(); // capa 2127: ya viene iluminada
-      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, fut[zona]); m.name = 'futuro' + clave; scene.add(m); if (zona === 10) { m.position.fromArray(d.vivos[vivos.length]); vivos.push(m); } continue;
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); if (zona === 14) g.computeVertexNormals(); const m = new THREE.Mesh(g, fut[zona]); m.name = 'futuro' + clave; scene.add(m); if (zona === 10) { m.position.fromArray(d.vivos[vivos.length]); vivos.push(m); } continue;
     }
     const m = armar({ P, U, C, I, n }, zona, clave, alt);
     const k = zona + clave, o = grupos.get(k) || grupos.set(k, { L: [], box: new THREE.Box3(), clave, zona }).get(k); o.L[lod] = m; o.box.union(m.geometry.boundingBox);
   } }
   // detalle fino sólo cerca; `detalle` baja solo si el equipo no llega y cada cuadro sube a la placa un sector nuevo como mucho
-  const poc = M.includes('poc'), cerca = nivel === 2 ? (poc ? 150 : 210) : 90, zonas = nivel ? M.flatMap(m => datos.get(m).det) : [], dist = (c, p) => Math.hypot(Math.max(c[0] - p.x, 0, p.x - c[2]), Math.max(c[1] - p.z, 0, p.z - c[3])); let cu = 0;
-  const fina = o => { for (const d of zonas) { const f = d.S?.get(o.zona + o.clave); if (f) { const G = mallas({ meta: [f.m], D: f.D, k0: f.k }); G.next(); return (o.L[0] = armar(G.next(false).value, o.zona, o.clave, sueloPoc)); } } };
+  const ap = APARTE[M[0]], cerca = nivel === 2 ? (ap ? 150 : 210) : 90, zonas = nivel ? M.flatMap(m => datos.get(m).det) : [], dist = (c, p) => Math.hypot(Math.max(c[0] - p.x, 0, p.x - c[2]), Math.max(c[1] - p.z, 0, p.z - c[3])); let cu = 0;
+  const fina = o => { for (const d of zonas) { const f = d.S?.get(o.zona + o.clave); if (f) { const G = mallas({ meta: [f.m], D: f.D, k0: f.k }); G.next(); return (o.L[0] = armar(G.next(false).value, o.zona, o.clave, ap)); } } };
   W.traer = async p => { await Promise.all(zonas.filter(d => dist(d.caja, p) < cerca).map(traer)); };
   up.push((dt, t, cam) => {
     if (!cam) return; const p = cam.position; cu++; if (zonas.length && cu % 20 === 1) for (const d of zonas) if (!d.p && !(performance.now() < d.no) && dist(d.caja, p) < cerca + 260) traer(d);
@@ -91,5 +94,23 @@ export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
   for (const nm of M) { const d = datos.get(nm);
   for (const [k, x, y, z, s, ry, i] of d.X.carteles) if (k === 'V') for (const g of [ry, ry + Math.PI]) kit.signV(i, x + Math.sin(g) * 0.2, y, z + Math.cos(g) * 0.2, s, g, br); else { kit.signH(i, x, y, z, s, ry, br); if (k === 'T') { const c = Math.cos(ry), n = Math.sin(ry); for (const e of [-0.4, 0.4]) kit.bar('metal', [x + c * s * e, y - s / 4 - 2.2, z - n * s * e], [x + c * s * e, y + s / 4, z - n * s * e], 0.16, '#3a434d'); } }
   for (const [x, y, z, x2, y2, z2, c] of d.X.cornisas) kit.bar('glow', [x, y, z], [x2, y2, z2], 0.17, neon[c], 2.1, 4);
+  if (d.X.niebla) bruma(d.X.niebla, def, scene, up, nivel);
   for (const [x, y, z, ry, i] of d.X.holos) kit.quad('holo', x, y, z, 30, 30, [i / 4, 0, (i + 1) / 4, 1], { ry, mul: 0.7 + a.noche * 0.7 }); }
+}
+
+// arroyo y lago: superficie calma con ondas chicas, sin textura
+function agua(def, up) {
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color('#33504a').lerp(new THREE.Color(def.amb.cielo[1]), 0.22), roughness: 0.14, metalness: 0.2, side: THREE.DoubleSide }), h = { value: 0 };
+  m.onBeforeCompile = s => { s.uniforms.h = h; s.vertexShader = 'varying vec3 vA;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=position;'); s.fragmentShader = 'varying vec3 vA;uniform float h;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    { vec2 p=vA.xz;float a=sin(p.x*.9+p.y*.5+h*1.1)+.6*sin(p.x*2.3-p.y*1.7+h*1.7)+.4*sin(p.x*4.9+p.y*5.3-h*2.3),b=cos(p.y*1.1-p.x*.4+h*.9)+.6*sin(p.y*2.7+p.x*1.3-h*1.4)+.4*sin(p.y*5.7-p.x*4.1+h*2.1);normal=normalize(normal+(viewMatrix*vec4(a,0.,b,0.)).xyz*.055*smoothstep(260.,20.,length(vViewPosition))); }`); }; m.customProgramCacheKey = () => 'arroyo'; up.push((dt, t) => (h.value = t)); return m;
+}
+// niebla baja: bancos blandos que miran a la cámara y se deshacen al tenerlos encima
+function bruma(L, def, scene, up, nivel) {
+  if (!nivel) L = L.filter((_, i) => i % 2); const n = L.length, P = new Float32Array(n * 12), U = new Float32Array(n * 8), R = new Float32Array(n * 8), I = new Uint16Array(n * 6);
+  L.forEach(([x, y, z, r], i) => { for (let k = 0; k < 4; k++) { P.set([x, y, z], i * 12 + k * 3); U.set([k & 1, k >> 1], i * 8 + k * 2); R.set([r, i * 1.7], i * 8 + k * 2); } I.set([0, 1, 3, 0, 3, 2].map(k => k + i * 4), i * 6); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('r', new THREE.BufferAttribute(R, 2)); g.setIndex(new THREE.BufferAttribute(I, 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new THREE.Color(def.amb.niebla[0]).lerp(new THREE.Color('#ffffff'), 0.3) }, k: { value: def.amb.noche < 0.4 ? 0.1 : 0.3 } },
+    vertexShader: `attribute vec2 r;uniform float t;varying vec2 u;varying float f;void main(){u=uv;vec3 o=position+vec3(sin(t*.05+r.y)*6.,sin(t*.11+r.y*2.)*.5,cos(t*.043+r.y)*6.);vec3 d=cameraPosition-o;float l=length(d.xz);vec2 s=vec2(d.z,-d.x)/max(l,.01);vec2 q=uv-vec2(.5,.32);o.xz+=s*q.x*r.x*2.4;o.y+=q.y*r.x*.62;f=smoothstep(12.,46.,l)*(1.-smoothstep(330.,620.,l));gl_Position=projectionMatrix*viewMatrix*vec4(o,1.);}`,
+    fragmentShader: 'uniform vec3 c;uniform float k;varying vec2 u;varying float f;void main(){vec2 q=(u-.5)*2.;float a=1.-smoothstep(0.,1.,length(q));a*=smoothstep(0.,.35,u.y);gl_FragColor=vec4(c,a*a*f*k);}' });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.name = 'bruma'; scene.add(o); up.push((dt, t) => (m.uniforms.t.value = t));
 }

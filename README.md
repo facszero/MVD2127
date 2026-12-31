@@ -36,6 +36,7 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 | `js/garaje.js`, `js/holo.js`, `js/ui.js`, `css/ui.css` | Garaje, maqueta de los barrios e interfaz |
 | `js/audio.js` | Sonido sintetizado |
 | `js/poc.js`, `mapa/poc*.json`, `calle/poc.json` | Pocitos y Buceo reales, generados con `herramientas/pocitos/`; el detalle se baja por zonas |
+| `js/pra.js`, `mapa/pra*`, `calle/pra.json` | Prado real (núcleo del parque, Agraciada y Paso Molino), generado con `herramientas/prado/` a partir del modelo de Fernando |
 | `js/ciudad.js`, `js/centro.js`, `mapa/` | Centro real: ciudad modelada por Fernando Cañete a partir de datos LiDAR, trazado y capa 2127 |
 | `js/cv.js`, `mapa/cv*.json`, `calle/cv.json`, `js/calle/barrio.js` | Ciudad Vieja real: fachadas generadas sobre volúmenes medidos. Proceso en `herramientas/barrio/LEEME.md` |
 | `js/libre.js` | Manejo libre: física de calle, choques, freno automático ante peatones y minimapa |

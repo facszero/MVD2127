@@ -21,9 +21,9 @@ let D = null, T = null, V = null, BOR = null, FC = null, FN = null;
 const enPol = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) d = !d; } return d; };
 export const enCV = (x, z) => !!V && (!!V.solo || (x < -100 && enPol(V.pol, x, z))), fuera = (x, z) => x < LIM[0] || x > LIM[1] || z < LIM[2] || z > LIM[3] || (!!BOR && (V.solo || !(x > -320 && z > -331 && z < 258)) && !enPol(BOR, x, z)) /* dentro del Centro no hace falta mirar el polígono */, datosCV = () => V;
 const pedir = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
-const POR = new Map(), i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), CAJA = [...LIM]; // barrios ya bajados: 'cv' va unido al Centro; 'poc' es un mapa aparte
+const POR = new Map(), i16 = b => new Int16Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer), CAJA = [...LIM]; // barrios ya bajados: 'cv' va unido al Centro; 'poc' y 'pra' son mapas aparte
 export const solo = () => !!V?.solo;
-export async function prepararCalle(libre, cual) { // cual: 'cv', 'poc' o nada (solo el Centro)
+export async function prepararCalle(libre, cual) { // cual: 'cv', 'poc', 'pra' o nada (solo el Centro)
   if (cual && !POR.has(cual)) { const v = await pedir(`calle/${cual}.json`, r => r.json()); POR.set(cual, { v, f: i16(v.suelo), n: v.norte ? i16(v.norte.b) : null }); }
   const q = POR.get(cual || 'cv'); V = q?.v || null; FC = q?.f || null; FN = q?.n || null; BOR = V?.borde || null;
   if (V) { const xs = BOR.map(p => p[0]), zs = BOR.map(p => p[1]); LIM.splice(0, 4, Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)); } else LIM.splice(0, 4, ...CAJA);
@@ -69,7 +69,7 @@ export class Calle {
   constructor(def, scene, q, clima, colores) {
     const g = this.g = new THREE.Group(), libre = this.libre = !!def.libre, movil = !q.sombras; this.eco = !q.bloom; this.movil = movil; this.clima = clima; this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = false; this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4(); this.noche = def.amb.noche > 0.5; this.t = 0;
     g.name = 'calle'; g.scale.setScalar(E); g.position.set(-OX * E, -OY * E, -OZ * E); scene.add(g); this.capas = Array.from({ length: 8 }, () => ({ visible: true, children: [] }));
-    if (V?.solo && def.real === 'poc') return this.aparte(g, def, movil, scene);
+    if (V?.solo) return this.aparte(g, def, movil, scene);
     this.barrios = libre ? districts(D, suelo) : null; this.frentes = installLibertador(g, D, suelo, frontage(D, suelo), this.barrios || undefined); this.aire = atmosphere(g, clima.f);
     this.gente = cast(g, D, suelo, () => {}, movil, false, () => {}); this.taxis = { traj: D.traj.slice(0, 426), length: 850 }; this.bola = new THREE.Sphere();
     if (!libre) { if (def.real === 'cv') this.sobre = new Barrio({ ...V, rutas: [], lineas: [] }, suelo, this.gente); return; }
@@ -99,7 +99,7 @@ export class Calle {
     return false;
   }
   lugar(x, z) { // nombre de la calle o plaza
-    if (enCV(x, z) || (V && z < -331 && x < 62)) { if (!V.solo && Math.abs((x + 440) * 0.92 + (z - 55) * 0.39) < 48 && Math.abs((z - 55) * 0.92 - (x + 440) * 0.39) < 42 && z > 0) return 'Plaza Matriz'; let m = 1e9, n = V.solo ? 'Pocitos' : 'Ciudad Vieja'; for (const c of V.nombres) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n.toLowerCase().replace(/^rbla/, 'rambla').replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase()); }
+    if (enCV(x, z) || (V && z < -331 && x < 62)) { if (!V.solo && Math.abs((x + 440) * 0.92 + (z - 55) * 0.39) < 48 && Math.abs((z - 55) * 0.92 - (x + 440) * 0.39) < 42 && z > 0) return 'Plaza Matriz'; let m = 1e9, n = V.solo ? V.nombre || 'Pocitos' : 'Ciudad Vieja'; for (const c of V.nombres) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n.toLowerCase().replace(/^rbla/, 'rambla').replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase()); }
     const b = (z + 0.079 * x) / 1.0031; if (x < 8 && x > -205 && Math.abs(b) < 62) return 'Plaza Independencia'; if (x > 352 && x < 462 && b < -12 && b > -105) return 'Plaza Fabini'; if (x > 612 && x < 728 && Math.abs(b) < 48) return 'Plaza Cagancha'; if (x > 0 && x < 1085 && Math.abs(b) < 13) return '18 de Julio'; if (x > 1085 && x < 1210 && b > 8 && b < 60) return 'Explanada municipal';
     let m = 900, n = 'Centro'; for (const c of this.calles) { const d = (c[0] - x) ** 2 + (c[1] - z) ** 2; if (d < m) { m = d; n = c[2]; } } return n === 'Centro' ? n : n.toLowerCase().replace(/(^|[ .])\p{L}/gu, c => c.toUpperCase()).replace(/ (De|Del|Y|La) /g, c => c.toLowerCase());
   }

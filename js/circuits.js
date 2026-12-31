@@ -4,6 +4,7 @@ import { smooth, clamp } from './tex.js';
 import { RUTA, GIRO, suelo, celdas } from './centro.js';
 import { RUTA as RUTA_CV, GIRO as GIRO_CV, suelo as sueloCV, celdas as celdasCV } from './cv.js';
 import { RUTA as RUTA_POC, GIRO as GIRO_POC, suelo as sueloPoc, celdas as celdasPoc } from './poc.js';
+import { RUTA as RUTA_PRA, GIRO as GIRO_PRA, suelo as sueloPra, celdas as celdasPra } from './pra.js';
 
 const orilla = d => clamp(d * 0.13, -9, 3.2);          // d = metros tierra adentro
 
@@ -35,14 +36,12 @@ export const CIRCUITOS = [
     altura: (x, z, r) => 14 + r * 38, estilo: 'mixto', arboles: 420,
     lm: [['estadio', 430, 53, 0, 1], ['obelisco', 45, 30, 0, 1.5], ['cruz', -330, 62, 0, 1.6], ['bandera', -225, 55, 0, 1.3], ['terminal', -470, 10, 0, 1.2], ['antel', -900, -900, 0, 1]],
   },
-  {
+  { // barrio real: ver herramientas/prado/
     id: 'prado', nombre: 'Prado', lema: 'Rosas, neblina y el Miguelete', colA: '#ff6fae', colB: '#7dffb8', dif: 3,
-    hitos: ['Rosedal', 'Iglesia de las Carmelitas', 'Hotel del Prado', 'Jardín Botánico', 'Arroyo Miguelete'],
-    amb: { cielo: ['#33285f', '#b2608f', '#ffb7a0'], nubes: '#e79ab4', cub: 0.6, sol: [-0.7, 0.2, 0.4], solCol: '#ffb39a', luz: 2.4, amb: 0.85, niebla: ['#c98aa0', 0.0013], noche: 0.55, estrellas: 0.2, expo: 1 },
-    p: [[-400, 12, 270], [-180, 12, 285], [60, 14, 250], [250, 16, 140], [450, 18, 115], [610, 22, 0], [580, 20, -190], [410, 14, -270], [220, 12, -190], [40, 12, -130], [-120, 16, -240], [-290, 24, -390], [-500, 22, -350], [-580, 18, -170], [-490, 14, -20], [-560, 12, 130], [-530, 12, 240]],
-    suelo(x, z) { const s = Math.abs(z - (Math.sin(x / 240) * 95 + 40)); const ci = Math.max(Math.abs(x), Math.abs(z)) > 640; return [s < 26 ? -2.5 : 3 + smooth(26, 220, s) * 5, ci ? 'ciudad' : 'parque']; },
-    altura: (x, z, r) => 6 + r * r * 16, estilo: 'antiguo', arboles: 1100,
-    lm: [['rosedal', 130, 60, 0, 1.4], ['carmelitas', -290, 180, 0, 1.5], ['hotelPrado', 430, 25, 0, 1.4], ['invernadero', -330, -280, 0.4, 1.5], ['antel', 100, 900, 0, 1]],
+    hitos: ['Viaducto de Agraciada', 'Arroyo Miguelete', 'Lucas Obes', 'Rosedal', 'Parque Viera', 'Hotel del Prado', 'Rural del Prado', 'Paso Molino'],
+    amb: { cielo: ['#33285f', '#b2608f', '#ffb7a0'], nubes: '#e79ab4', cub: 0.6, sol: [-0.7, 0.24, 0.4], solCol: '#ffb39a', luz: 2.5, amb: 1.05, niebla: ['#b07a98', 0.00085], noche: 0.58, estrellas: 0.2, expo: 1 },
+    real: 'pra', mapas: ['pra'], medio: [0, 0], exacto: true, hw: 9.5, trafico: 130, palmeras: 0, p: RUTA_PRA, celdas: celdasPra, giro: GIRO_PRA,
+    suelo: (x, z) => [sueloPra(x, z), 'ciudad'], altura: () => 10, estilo: 'antiguo', lm: [],
   },
   {
     id: 'parque-rodo', nombre: 'Parque Rodó', lema: 'La vuelta a la rueda gigante', colA: '#ffd23d', colB: '#ff5a4d', dif: 2,
@@ -84,4 +83,7 @@ export const CIRCUITOS = [
 export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, mapas: ['centro', 'cv'], medio: [-900, 420], nombre: 'Centro y Ciudad Vieja', lema: 'Sin pista, sin apuro', trafico: 170 };
 export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'pocitos-libre', libre: true, nombre: 'Pocitos y Buceo', lema: 'De Trouville al Puertito, sin apuro', trafico: 170 };
 // el mismo paseo a pleno sol
-export const LIBRE_POC_DIA = { ...LIBRE_POC, id: 'pocitos-dia', amb: { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 } };
+const DIA = { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 };
+export const LIBRE_POC_DIA = { ...LIBRE_POC, id: 'pocitos-dia', amb: DIA };
+export const LIBRE_PRA = { ...CIRCUITOS.find(c => c.id === 'prado'), id: 'prado-libre', libre: true, nombre: 'El Prado', lema: 'Del Rosedal a Paso Molino, sin apuro', trafico: 150 };
+export const LIBRE_PRA_DIA = { ...LIBRE_PRA, id: 'prado-dia', amb: { ...DIA, niebla: ['#c9e2e4', 0.0006] } };
