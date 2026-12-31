@@ -24,7 +24,7 @@ def probar(ns,Q):
     mal=sum(muro(x,z,1.3) or not PER.contains(Point(x,z)) for x,z in Q);cz=[k for k,o_ in enumerate(RUT) if LineString(o_).buffer(1.2).intersects(LineString(Q))];print('ruta',ns,len(Q),'mal',mal,'cruza',cz)
     if mal<3 and not cz:RUT.append(Q)
 # rambla: ida por la calzada del río y vuelta por la de los edificios
-Rb=[l for l,n in zip(ejes,nom) if n=='RBLA REPUBLICA DEL PERU' and l.intersects(PER)];GG=nx.Graph()
+Rb=[l for l,n in zip(ejes,nom) if n in('RBLA REPUBLICA DEL PERU','RBLA ARMENIA') and l.intersects(PER)];GG=nx.Graph()
 for l in Rb:GG.add_edge(rk(l.coords[0]),rk(l.coords[-1]),l=l,w=l.length)
 def camino(a,b,pr):
     no=min(GG,key=lambda k:np.hypot(k[0]-a[0],k[1]-a[1])),min(GG,key=lambda k:np.hypot(k[0]-b[0],k[1]-b[1]));H=GG.copy();H.remove_nodes_from(pr);pp=nx.shortest_path(H,no[0],no[1],'w');c=[]
@@ -35,8 +35,8 @@ try:
 except Exception as x_:print('rambla',x_);A_=None
 CAL=SU['cal'];E1=[l for l in Rb]
 def carriles(): # dos carriles paralelos al eje medio de la rambla, dentro de la calzada
-    L=LineString([(262,60),(258,-20),(253,-120),(250,-220),(255,-310),(283,-385),(330,-440),(398,-523),(470,-612),(545,-702),(617,-775),(689,-849),(760,-905),(850,-925),(960,-905),(1040,-893)]);return L
-for ns in (['26 DE MARZO','RAMON MASINI','JUAN BENITO BLANCO','GABRIEL A PEREIRA'],['26 DE MARZO','FELIX BUXAREO','JUAN BENITO BLANCO','MANUEL V PAGOLA'],['JOSE ELLAURI','JOSE MARTI','ALEJANDRO CHUCARRO','GABRIEL A PEREIRA'],['PEDRO F BERRO','JUAN M PEREZ','ROQUE GRASERAS','JAIME ZUDAÑEZ'],['PEDRO F BERRO','JUAN MARIA PEREZ','JUAN BENITO BLANCO','JAIME ZUDAÑEZ'],['ROQUE GRASERAS','FRANCISCO SOLANO ANTUÑA','JUAN BENITO BLANCO','21 DE SETIEMBRE'],['JUAN BENITO BLANCO','DR JOSE SCOSERIA','PEDRO F BERRO','JAIME ZUDAÑEZ'],['TOMAS DIAGO','FRANCISCO SOLANO ANTUÑA','ROQUE GRASERAS','JUAN MARIA PEREZ'],['ALEJANDRO CHUCARRO','JOSE MARTI','JUAN BENITO BLANCO','RAMON MASINI'],['LIBERTAD','GABRIEL A PEREIRA','JOSE ELLAURI','RAMON MASINI'],['26 DE MARZO','AV BRASIL','ALEJANDRO CHUCARRO','JOSE MARTI']):
+    L=LineString([(262,60),(258,-20),(253,-120),(250,-220),(255,-310),(283,-385),(330,-440),(398,-523),(470,-612),(545,-702),(617,-775),(689,-849),(760,-905),(850,-925),(960,-905),(1040,-893)]+[(1150,-876),(1250,-858),(1320,-856),(1400,-871),(1480,-892),(1550,-915),(1598,-946),(1626,-985),(1640,-1040),(1654,-1130),(1678,-1240),(1708,-1340),(1742,-1420),(1782,-1466),(1836,-1496),(1876,-1507)]);return L
+for ns in (['26 DE MARZO','RAMON MASINI','JUAN BENITO BLANCO','GABRIEL A PEREIRA'],['26 DE MARZO','FELIX BUXAREO','JUAN BENITO BLANCO','MANUEL V PAGOLA'],['JOSE ELLAURI','JOSE MARTI','ALEJANDRO CHUCARRO','GABRIEL A PEREIRA'],['PEDRO F BERRO','JUAN M PEREZ','ROQUE GRASERAS','JAIME ZUDAÑEZ'],['PEDRO F BERRO','JUAN MARIA PEREZ','JUAN BENITO BLANCO','JAIME ZUDAÑEZ'],['ROQUE GRASERAS','FRANCISCO SOLANO ANTUÑA','JUAN BENITO BLANCO','21 DE SETIEMBRE'],['JUAN BENITO BLANCO','DR JOSE SCOSERIA','PEDRO F BERRO','JAIME ZUDAÑEZ'],['TOMAS DIAGO','FRANCISCO SOLANO ANTUÑA','ROQUE GRASERAS','JUAN MARIA PEREZ'],['ALEJANDRO CHUCARRO','JOSE MARTI','JUAN BENITO BLANCO','RAMON MASINI'],['LIBERTAD','GABRIEL A PEREIRA','JOSE ELLAURI','RAMON MASINI'],['26 DE MARZO','AV BRASIL','ALEJANDRO CHUCARRO','JOSE MARTI'],['TTE GRAL PABLO GALARZA','DR LUIS BONAVITA','BV 26 DE MARZO','AV DR LUIS ALBERTO DE HERRERA'],['JOSE A ITURRIAGA','MARCO BRUTO','ANTONIO D COSTA','JULIO CESAR'],['ECHEVARRIARZA','MARCO BRUTO','ANTONIO D COSTA','AV DR LUIS ALBERTO DE HERRERA'],['TOMAS DE TEZANOS','MIGUEL GRAU','PEDRO BUSTAMANTE','SALDANHA DA GAMA'],['MIGUEL GRAU','MELITON GONZALEZ','ARTURO PRAT','TOMAS DE TEZANOS'],['RBLA REP FEDERAL DE ALEMANIA','BUZO CASTAGNOLA','ALEJO RODRIGUEZ']):
     try:probar(ns,suave(anillo(ns)))
     except Exception as x_:print(ns,x_)
 nr=len(RUT)
@@ -87,7 +87,7 @@ NOM=[]
 for l,n in zip(ejes,nom):
     for s in np.arange(min(12,l.length/2),l.length,24):p_=l.interpolate(s);NOM.append([round(p_.x),round(p_.y),n])
 for x,z in((300,-300),(400,-470),(520,-600),(640,-730),(780,-840),(900,-850),(330,-60),(310,-180)):NOM.append([x,z,'PLAYA POCITOS'])
-NOM+=[[176,-99,'PLAZA GOMENSORO'],[292,195,'PLAZA DANIEL MUÑOZ'],[430,150,'PUNTA TROUVILLE'],[1206,-718,'KIBON'],[1200,-832,'LETRAS DE MONTEVIDEO'],[637,-823,'PLAZUELA MASSERA']]
+NOM+=[[176,-99,'PLAZA GOMENSORO'],[292,195,'PLAZA DANIEL MUÑOZ'],[430,150,'PUNTA TROUVILLE'],[1206,-718,'KIBON'],[1200,-832,'LETRAS DE MONTEVIDEO'],[637,-823,'PLAZUELA MASSERA'],[1405,-1640,'MONTEVIDEO SHOPPING'],[1310,-1650,'MONTEVIDEO SHOPPING'],[1400,-1450,'WORLD TRADE CENTER'],[1500,-1545,'WORLD TRADE CENTER'],[1534,-960,'EDIFICIO PANAMERICANO'],[1790,-880,'PUERTITO DEL BUCEO'],[1880,-920,'PUERTITO DEL BUCEO'],[1840,-790,'PUERTITO DEL BUCEO'],[1820,-1405,'PLAYA DEL BUCEO'],[1676,-1336,'PLAZA ARMENIA']]
 # salida del manejo libre: por la rambla, del lado del río, hacia las letras
 d_=rambla();h_=LineString([tuple(v) for v in d_[:len(d_)//2]]);TRA=[[round(h_.interpolate(s).x,1),round(h_.interpolate(s).y,1)] for s in np.arange(0,h_.length,2)]
 EXTRA=[(suelo(1188,-832)-1,suelo(1188,-832)+3.2,[(1187.9,-839.7),(1189.6,-839.7),(1189.6,-824.3),(1187.9,-824.3)])]

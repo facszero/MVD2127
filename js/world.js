@@ -80,7 +80,7 @@ export function buildWorld(def, renderer, q) {
   const EST = { antiguo: [['antiguo', 6], ['apto', 1], ['cyber', 2], ['ladrillo', 1]], mixto: [['antiguo', 2], ['apto', 4], ['vidrio', 2], ['cyber', 2], ['ladrillo', 1]], apto: [['apto', 7], ['vidrio', 2], ['cyber', 1], ['ladrillo', 1]], casas: [['antiguo', 3], ['ladrillo', 2], ['apto', 2]] }[def.estilo], tot = EST.reduce((s, e) => s + e[1], 0);
   const TINT = { antiguo: ['#e9dcc0', '#d8c4b0', '#cfd3c4', '#e2cdb8', '#c9b7a8'], apto: ['#f2efe8', '#d9d4ca', '#e6d9c6', '#cfd6d8', '#e9e2d0'], vidrio: ['#bcd8e4', '#9fc2d0', '#cfe2e2'], ladrillo: ['#e0a890', '#d49478', '#eabfa6'], cyber: ['#c9d3dc', '#aeb9c6', '#d6cbd6'] }, neon = [def.colA, def.colB, '#ffffff', '#36d8ff', '#ff4fa0'], dens = q.densidad;
   let nb = 0;
-  if (real) { W.clima = def.real === 'poc' ? { mojar() {}, tick: () => false, lluvia: () => 0 } : new Clima((Math.random() * 1e6) | 0, (def.mapas || []).includes('cv')); /* en Pocitos hay sol */ ciudadReal(def, scene, q, kit, up, W.clima); W.calle = new Calle(def, scene, q, W.clima); up.push((dt, t, cam) => W.calle.tick(dt, cam)); }
+  if (real) { W.clima = def.real === 'poc' ? { mojar() {}, tick: () => false, lluvia: () => 0 } : new Clima((Math.random() * 1e6) | 0, (def.mapas || []).includes('cv')); /* en Pocitos hay sol */ ciudadReal(def, scene, q, kit, up, W.clima, W); W.calle = new Calle(def, scene, q, W.clima); up.push((dt, t, cam) => W.calle.tick(dt, cam)); }
   else for (let bx = -12; bx < 12; bx++) for (let bz = -12; bz < 12; bz++) {
     const cx = bx * 90 + 45, cz = bz * 90 + 45, dn = track.near(cx, cz, 420).d; if (dn > 400 * dens) continue;
     const n = def.estilo === 'casas' ? 3 : r() < 0.35 ? 3 : 2, L = 70 / n;

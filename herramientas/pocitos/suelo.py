@@ -2,16 +2,17 @@
 import pickle,time;from base import *;from lugares import W as OW,N as ON,NT
 from shapely import constrained_delaunay_triangles as cdt,make_valid
 from scipy import ndimage as nd
-T0=time.time();T=MDT();X0,Z0,NX,NZ=-960,-1880,690,600
+T0=time.time();T=MDT();X0,Z0,NX,NZ=-960,-2120,780,660
 gx,gz=np.meshgrid(X0+4*np.arange(NX),Z0+4*np.arange(NZ));a=np.stack([T(gx+i,gz+j) for i,j in((0,0),(1,0),(-1,0),(0,1),(0,-1))]);FL=np.nanmedian(np.where(np.isnan(a).all(0),-99,a),0)
 U=lambda L:make_valid(unary_union([p.buffer(0) for p in L]));Z=PER.buffer(120);cl=lambda n:[p for f in capa(n) for p in polis(f['geometry']) if p.intersects(Z)]
 esp=[(f['properties'],p) for f in capa('cb_v_sig_espacios_publicos') for p in polis(f['geometry']) if p.intersects(Z)]
 playa=U([p for q,p in esp if q['nombre_espacio']=='POCITOS' or q['tipo_espacio_dto']=='PLAYA']);pasto=U([p for q,p in esp if q['tipo_espacio_dto']!='PLAYA']).simplify(.25);rocas=U(cl('cb_RocasRambla')).simplify(.5);ram=U(cl('cb_AceraRambla')).simplify(.2);ace=U(cl('cb_v_sig_aceras')).simplify(.22);man=U(cl('cb_v_sig_manzanas_materializadas')).simplify(.3);cal=U([l.buffer(8) for n,l in VIAS if l.intersects(Z)])
 tierra=U([playa,pasto,rocas,ram,ace,man,cal]).buffer(9).buffer(-9);tierra=U([Polygon(p.exterior) for p in (tierra.geoms if hasattr(tierra,'geoms') else [tierra]) if p.area>400])
+tierra=tierra.difference(U([p for p in (lambda d:d.geoms if hasattr(d,'geoms') else [d])(tierra.difference(tierra.buffer(-3).buffer(3.6))) if p.geom_type=='Polygon' and p.area>25 and p.centroid.x>1850 and p.centroid.y<-925]).buffer(.3)) # los muelles angostos van aparte, sobre pilotes
 # fuera de los datos: se copia el valor más cercano; el agua baja para que asome solo el río del juego
 bad=FL<-90;ii=nd.distance_transform_edt(bad,return_distances=False,return_indices=True);FL=FL[tuple(ii)]
 from shapely import contains_xy
-agua=(FL<-COTA+.12)&~contains_xy(tierra.buffer(-3),gx,gz);FL=np.where(agua,-23.,FL)
+agua=(FL<-COTA+.12)&~contains_xy(tierra.buffer(-3),gx,gz);agua|=(gx>1690)&(gz<-820)&(FL<-COTA+1.6)&~contains_xy(tierra.buffer(1.5),gx,gz);FL=np.where(agua,-23.,FL)
 def suelo(x,z):
     u=np.clip((np.asarray(x)-X0)/4,0,NX-1.001);v=np.clip((np.asarray(z)-Z0)/4,0,NZ-1.001);i,j=u.astype(int),v.astype(int);a,b=u-i,v-j
     return (FL[j,i]*(1-a)+FL[j,i+1]*a)*(1-b)+(FL[j+1,i]*(1-a)+FL[j+1,i+1]*a)*b
@@ -37,7 +38,7 @@ def malla(nombre,g,col,dy=0.,paso=16,var=0):
     sal.append((nombre,np.c_[P[:,0],y,P[:,1]],np.array(I),np.array(C).astype('u1')));print(nombre,len(I),round(time.time()-T0))
 ZT=tierra.intersection(Z);r_=lambda g,*m:make_valid(g.intersection(ZT).difference(U(list(m)))) if m else make_valid(g.intersection(ZT))
 rocas_=r_(rocas);playa_=r_(playa,rocas,ram);pas=r_(pasto,rocas,playa,ram);ace_=r_(ace,pasto,playa,ram);man_=r_(man,ace,pasto,ram);ram_=r_(ram);cal_=r_(ZT,rocas,playa,pasto,ram,ace,man)
-malla('debajo',ZT,(84,84,90),-.3,24);malla('calzada',cal_,(76,75,75),0,16);malla('manzanas',man_,(120,119,108),.1,24,var=.03)
+malla('debajo',ZT,(84,84,90),-.3,24);EJ=U([l.buffer(11) for n,l in VIAS if l.intersects(Z)]);malla('calzada',cal_.intersection(EJ),(76,75,75),0,16);malla('explanada',cal_.difference(EJ),(128,124,114),0,16);malla('manzanas',man_,(120,119,108),.1,24,var=.03)
 bo=ace_.buffer(0).difference(ace_.buffer(-.28,join_style=2));malla('aceras',ace_.buffer(-.28,join_style=2),(150,144,138),.12,24,var=.03);malla('cordones',bo.intersection(cal_.buffer(.4,quad_segs=1)),(188,184,178),.13,48)
 malla('manzanas2',bo.difference(cal_.buffer(.4,quad_segs=1)),(150,144,138),.12,48)
 malla('playa',playa_,(226,204,160),0,16,.03);malla('rocas',rocas_,(112,100,90),.1,8,.16)
@@ -91,10 +92,10 @@ for i in range(0,NX-8,8):
         k=len(P);P+=[(a,h-(.35 if Z.intersects(c) else .05),b) for (a,b),h in zip(((x,z),(x+32,z),(x+32,z+32),(x,z+32)),y)];I+=[[k+2,k+1,k],[k+3,k+2,k]]
 sal.append(('fondo',np.array(P),np.array(I),np.tile(np.array([[92,92,98]],'u1'),(len(P),1))));print('fondo',len(I))
 # palmeras: máximos del modelo de superficie en la rambla y la plaza, lejos de los edificios
-S=MDS();q=1.;xa,za=np.meshgrid(np.arange(150,1310,q),np.arange(-1010,262,q));h=S(xa,za)-T(xa,za);h=np.nan_to_num(h);h=nd.gaussian_filter(h,1.1);mx=(h==nd.maximum_filter(h,9))&(h>2.6)&(h<16);TS=STRtree([p for _,p in SIL]);zona=U([ram_.buffer(3),pas]).intersection(PER);pal=[]
+S=MDS();q=1.;xa,za=np.meshgrid(np.arange(150,1985,q),np.arange(-1810,262,q));h=S(xa,za)-T(xa,za);h=np.nan_to_num(h);h=nd.gaussian_filter(h,1.1);mx=(h==nd.maximum_filter(h,9))&(h>2.6)&(h<16);TS=STRtree([p for _,p in SIL]);zona=U([ram_.buffer(3),pas]).intersection(PER);pal=[]
 for i,j in zip(*np.where(mx)):
     p=Point(xa[i,j],za[i,j])
-    if zona.contains(p) and not len(TS.query(p,predicate='dwithin',distance=3)):pal.append((p.x,p.y,float(min(11,max(5,h[i,j]*1.35)))))
+    if zona.contains(p) and not (p.x>1690 and -1000<p.y<-815) and not len(TS.query(p,predicate='dwithin',distance=3)):pal.append((p.x,p.y,float(min(11,max(5,h[i,j]*1.35)))))
 arb=[]
 for f in capa('ssmm_v_sig_arboles'):
     x,z=loc(f['geometry']['coordinates'])
@@ -102,8 +103,8 @@ for f in capa('ssmm_v_sig_arboles'):
 print('palmeras',len(pal),'arboles',len(arb))
 pickle.dump(dict(FL=FL,g=(X0,Z0,NX,NZ),mallas=sal,pal=pal,arb=arb,playa=playa_,cal=cal_,ace=ace_,ram=ram_,pas=pas,tierra=tierra,rocas=rocas_),open('suelo.pkl','wb'));print('seg',round(time.time()-T0))
 import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
-fg,ax=plt.subplots(figsize=(22,18))
+fg,ax=plt.subplots(figsize=(17,20))
 for n,p,i,c in sal:
     if n=='fondo':continue
     ax.add_collection(__import__('matplotlib.collections',fromlist=['x']).PolyCollection(p[i][:,:,[0,2]],facecolors=c[i[:,0]]/255.,edgecolors='none'))
-ax.plot([a for a,_,_ in pal],[b for _,b,_ in pal],'k.',ms=4);ax.plot([a[0] for a in arb],[a[1] for a in arb],'g.',ms=2);ax.plot(*PER.exterior.xy,'m-');ax.set_xlim(-300,1330);ax.set_ylim(300,-1260);ax.set_aspect('equal');plt.tight_layout();plt.savefig('/tmp/suelo.png',dpi=70)
+ax.plot([a for a,_,_ in pal],[b for _,b,_ in pal],'k.',ms=4);ax.plot([a[0] for a in arb],[a[1] for a in arb],'g.',ms=2);ax.plot(*PER.exterior.xy,'m-');ax.set_xlim(1000,2020);ax.set_ylim(-600,-1830);ax.set_aspect('equal');plt.tight_layout();plt.savefig('/tmp/suelo.png',dpi=70)

@@ -17,12 +17,14 @@ export async function prepararCiudad(def) {
 }
 async function prepararMapa(m) {
   const b = 'mapa/' + m, [J, X] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json())]);
-  const z = Uint8Array.from(atob(J.b), c => c.charCodeAt(0)), D = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  datos.set(m, { meta: J.meta, vivos: J.vivos, D, X });
+  datos.set(m, { meta: J.meta, vivos: J.vivos, D: await inflar(J.b), X, det: (J.det || []).map(([u, ...caja]) => ({ u: b + u + '.json', caja })) });
 }
+async function inflar(b) { const z = Uint8Array.from(atob(b), c => c.charCodeAt(0)); return new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
+// detalle fino por zonas: se baja al acercarse y queda comprimido en memoria sólo como datos; cada malla se arma recién cuando hace falta
+const traer = d => (d.p ||= bajar(d.u, x => x.json()).then(async J => { const D = await inflar(J.b); let k = 0; d.S = new Map(J.meta.map(m => { const o = [m[0] + m[1], { D, m, k }]; k += m[3] * (9 + (m[7] ? 4 : 0)) + m[4] * 3; return o; })); }).catch(e => { console.warn(e); d.p = null; d.no = performance.now() + 8000; }));
 
-function* mallas({ meta, D }) {
-  let k = 0; const u16 = (n, c) => { const o = new Uint16Array(n * c), a = k, b = k + n * c; k += 2 * n * c; for (let j = 0, q = 0; j < c; j++) { let p = 0; for (let i = 0; i < n; i++, q++) { const z = D[a + q] | (D[b + q] << 8); p = (p + ((z >> 1) ^ -(z & 1))) & 65535; o[i * c + j] = p; } } return o; };
+function* mallas({ meta, D, k0 = 0 }) {
+  let k = k0; const u16 = (n, c) => { const o = new Uint16Array(n * c), a = k, b = k + n * c; k += 2 * n * c; for (let j = 0, q = 0; j < c; j++) { let p = 0; for (let i = 0; i < n; i++, q++) { const z = D[a + q] | (D[b + q] << 8); p = (p + ((z >> 1) ^ -(z & 1))) & 65535; o[i * c + j] = p; } } return o; };
   for (let q0 = 0; q0 < meta.length; q0++) { const [zona, clave, lod, n, m, o, A, uv] = meta[q0];
     const saltar = yield { zona, clave, lod, indice: q0 }; if (saltar) { k += n * (6 + (uv ? 4 : 0) + 3) + m * 3; continue; }
     const q = u16(n, 3), U = uv ? u16(n, 2) : null, P = new Float32Array(n * 3), C = new Uint8Array(n * 3), I = new (n < 65536 ? Uint16Array : Uint32Array)(m);
@@ -37,7 +39,7 @@ function* mallas({ meta, D }) {
 function vaciar() { this.array = null; }
 const soltar = g => { for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(vaciar); };
 
-export function ciudadReal(def, scene, q, kit, up, clima) {
+export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
   const M = def.mapas || [def.real], a = def.amb, dia = a.noche < 0.4, tx = imgs.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
   // la luz de la calle sube por las fachadas y se apaga con la altura; el color cambia por tramo
   const calle = (m, base, k, lej = 1) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { cA: { value: new THREE.Color(def.colA) }, cB: { value: new THREE.Color(def.colB) } }); s.vertexShader = 'attribute float alto;varying float vA;varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=alto;vW=position;'); s.fragmentShader = 'varying float vA;varying vec3 vW;uniform vec3 cA,cB;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -48,23 +50,41 @@ export function ciudadReal(def, scene, q, kit, up, clima) {
   const br = 0.9 + a.noche * 0.8, fut = { 8: new THREE.MeshBasicMaterial({ map: tx[4], vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br) }), 9: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 0.8) }), 10: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 1.3) }) }, vivos = [];
   clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; // 11 a 13: árboles y toldos que en carrera ocuparía la pista
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
+  const armar = ({ P, U, C, I, n }, zona, clave, alt) => {
+    const g = new THREE.BufferGeometry();
+    const al = new Float32Array(n); for (let i = 0; i < n; i++) al[i] = P[i * 3 + 1] - alt(P[i * 3], P[i * 3 + 2]);
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('alto', new THREE.BufferAttribute(al, 1)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); { const N = g.attributes.normal.array, B = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) B[i * 4 + j] = Math.round(N[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(B, 4, true)); } g.computeBoundingBox(); g.computeBoundingSphere();
+    soltar(g); const m = new THREE.Mesh(g, U ? edif : piso); m.receiveShadow = true; m.castShadow = q.sombras && zona !== 4 && zona !== 3; m.matrixAutoUpdate = false; m.name = 'real' + zona + clave; scene.add(m);
+    return m;
+  };
   const grupos = new Map(), nivel = q.sombras ? 2 : q.bloom ? 1 : 0;
   for (const nm of M) { const d = datos.get(nm), G = mallas(d), hay = new Set(d.meta.filter(m => m[2]).map(m => m[0] + m[1])), alt = { cv: sueloCV, poc: sueloPoc }[nm] || sueloCentro, quitar = nm === 'centro' && M.includes('cv') ? datosCV().quitar : null, lejos = def.real === 'cv' && nm === 'centro'; // en la carrera de Ciudad Vieja el Centro es fondo
   for (let e = G.next(); !e.done;) {
     const { zona, clave, lod, indice } = e.value, doble = hay.has(zona + clave), fino = !lejos && (nivel === 2 || (nivel === 1 && [0, 5, 6].includes(zona)));
     if (def.libre ? zona === 3 && ['aceras', 'marcas'].includes(clave) : zona > 10) { e = G.next(true); continue; }
     if ((doble && !lod && !fino) || (nivel === 0 && clave === 'mob')) { e = G.next(true); continue; }
-    const { P, U, C, I, n } = G.next(false).value; e = G.next(); for (const [k, c] of quitar?.[indice] || []) I.fill(0, k * 3, (k + c) * 3); const g = new THREE.BufferGeometry();
-    if (zona > 7 && zona !== 11) { // capa 2127: ya viene iluminada
+    const { P, U, C, I, n } = G.next(false).value; e = G.next(); for (const [k, c] of quitar?.[indice] || []) I.fill(0, k * 3, (k + c) * 3);
+    if (zona > 7 && zona !== 11) { const g = new THREE.BufferGeometry(); // capa 2127: ya viene iluminada
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, fut[zona]); m.name = 'futuro' + clave; scene.add(m); if (zona === 10) { m.position.fromArray(d.vivos[vivos.length]); vivos.push(m); } continue;
     }
-    const al = new Float32Array(n); for (let i = 0; i < n; i++) al[i] = P[i * 3 + 1] - alt(P[i * 3], P[i * 3 + 2]);
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('alto', new THREE.BufferAttribute(al, 1)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); { const N = g.attributes.normal.array, B = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) B[i * 4 + j] = Math.round(N[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(B, 4, true)); } g.computeBoundingBox(); g.computeBoundingSphere();
-    soltar(g); const m = new THREE.Mesh(g, U ? edif : piso); m.receiveShadow = true; m.castShadow = q.sombras && zona !== 4 && zona !== 3; m.matrixAutoUpdate = false; m.name = 'real' + zona + clave; scene.add(m);
-    const k = zona + clave, o = grupos.get(k) || grupos.set(k, { L: [], box: new THREE.Box3(), clave, zona }).get(k); o.L[lod] = m; o.box.union(g.boundingBox);
+    const m = armar({ P, U, C, I, n }, zona, clave, alt);
+    const k = zona + clave, o = grupos.get(k) || grupos.set(k, { L: [], box: new THREE.Box3(), clave, zona }).get(k); o.L[lod] = m; o.box.union(m.geometry.boundingBox);
   } }
   // detalle fino sólo cerca; `detalle` baja solo si el equipo no llega y cada cuadro sube a la placa un sector nuevo como mucho
-  const cerca = nivel === 2 ? (M.includes('poc') ? 150 : 210) : 90; let cu = 0; up.push((dt, t, cam) => { if (!cam) return; let sube = cu++ < 3 ? 99 : 1; for (const o of grupos.values()) { const s = o.box.distanceToPoint(cam.position); if (o.clave === 'mob' && s > 320) { for (const m of o.L) if (m) m.visible = false; continue; } if (!o.L[0] || !o.L[1]) { (o.L[0] || o.L[1]).visible = true; continue; } let f = s < cerca * detalle.k * (o.fino ? 1.15 : 1); if (f && !o.listo) { if (sube > 0 || s < 12) { sube--; o.listo = true; } else f = false; } o.fino = f; o.L[0].visible = f; o.L[1].visible = !f; } });
+  const poc = M.includes('poc'), cerca = nivel === 2 ? (poc ? 150 : 210) : 90, zonas = nivel ? M.flatMap(m => datos.get(m).det) : [], dist = (c, p) => Math.hypot(Math.max(c[0] - p.x, 0, p.x - c[2]), Math.max(c[1] - p.z, 0, p.z - c[3])); let cu = 0;
+  const fina = o => { for (const d of zonas) { const f = d.S?.get(o.zona + o.clave); if (f) { const G = mallas({ meta: [f.m], D: f.D, k0: f.k }); G.next(); return (o.L[0] = armar(G.next(false).value, o.zona, o.clave, sueloPoc)); } } };
+  W.traer = async p => { await Promise.all(zonas.filter(d => dist(d.caja, p) < cerca).map(traer)); };
+  up.push((dt, t, cam) => {
+    if (!cam) return; const p = cam.position; cu++; if (zonas.length && cu % 20 === 1) for (const d of zonas) if (!d.p && !(performance.now() < d.no) && dist(d.caja, p) < cerca + 260) traer(d);
+    let sube = cu < 4 ? 99 : 1; for (const o of grupos.values()) {
+      const s = o.box.distanceToPoint(p); if (o.clave === 'mob' && s > 320) { for (const m of o.L) if (m) m.visible = false; continue; }
+      const vago = zonas.length && o.L[1] && (nivel === 2 || o.zona === 0); if (!o.L[1] || (!o.L[0] && !vago)) { (o.L[0] || o.L[1]).visible = true; continue; }
+      let f = s < cerca * detalle.k * (o.fino ? 1.15 : 1);
+      if (f && !o.listo) { if (sube > 0 || s < 12) { if (!o.L[0] && !fina(o)) f = false; else { sube--; o.listo = true; } } else f = false; }
+      if (vago && o.listo && s > cerca * 2.2) { scene.remove(o.L[0]); o.L[0].geometry.dispose(); o.L[0] = null; o.listo = false; } // lo que quedó lejos se suelta
+      o.fino = f; if (o.L[0]) o.L[0].visible = f; o.L[1].visible = !f;
+    }
+  });
   // capa 2127: carteles en las fachadas, cornisas encendidas y hologramas sobre las azoteas
   const neon = [def.colA, def.colB, '#36d8ff', '#ff4fa0', '#b56bff'];
   up.push((dt, t) => vivos.forEach((m, i) => { if (i === 1) { m.rotation.z = t * 0.36; m.rotation.y = 0.34 * Math.sin(t * 0.55); } else m.rotation.y = t * 0.53; }));

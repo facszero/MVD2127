@@ -1,5 +1,5 @@
 # Generador de Pocitos: viste los volúmenes medidos, suma árboles, palmeras, playa, tránsito y peatones.
-import sys,os,time,zlib,collections,pickle;AQ=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQ)
+import sys,os,time,zlib,collections,pickle,json;AQ=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQ)
 from base import *;import base
 from shapely.geometry.polygon import orient
 from shapely import constrained_delaunay_triangles as cdt
@@ -27,7 +27,7 @@ for g,p,su,smin,cu,det in AL:
     c_=cu[0][0].representative_point();ED[g]=dict(gid=g,nombre=None,zona='B' if det else 'C',posicion_local=[c_.x,su,c_.y],altura_modelo_m=max(c[1] for c in cu)-su,su=su)
 P=[orient(Polygon(w[2].exterior)) for w in W];I=[i for i in cuer if P[i].area>1];tr=STRtree([P[i] for i in I])
 exec(compile(open(os.path.join(NUC,'nucleo.py')).read(),'nucleo.py','exec'));exec(compile(open(os.path.join(NUC,'hitos.py')).read(),'hitos.py','exec'));H_.clear();HEC=set()
-COM=('26 DE MARZO','AV BRASIL','BV ESPAÑA','JUAN BENITO BLANCO','GABRIEL A PEREIRA','ELLAURI','21 DE SETIEMBRE','RBLA','CHUCARRO','MASINI');NEON=('26 DE MARZO','BV ESPAÑA','AV BRASIL','JUAN BENITO','GABRIEL A')
+COM=('26 DE MARZO','AV BRASIL','BV ESPAÑA','JUAN BENITO BLANCO','GABRIEL A PEREIRA','ELLAURI','21 DE SETIEMBRE','RBLA','CHUCARRO','MASINI','HERRERA','BONAVITA');NEON=('26 DE MARZO','HERRERA','BV ESPAÑA','AV BRASIL','JUAN BENITO','GABRIEL A')
 VUELO=lambda C:min(circ.distance(Point(C.p(x,0,1.3)[::2])) for x in(0,C.L/2,C.L))>10.4
 PAL=[hx(k) for k in 'f3f1ea ece8de e2dccf f2ecdf dcd6ca d2d0ca e8dfd0 f6f3ee e6e2d8 d9c9b2 e9d9bd cfc8bb'.split()];PCA=[hx(k) for k in 'e9dfc8 e3cfa6 d9b79a c9d3cf d8c0b4 efe9dc e4c9a0 b7c4c8 d99f82 f1ede2'.split()]
 TIPO.update({'balcon':(3.7,2.85,3.7,2.6,2.0,(16,52),2,'cajon pretil'),'balconvid':(3.9,2.85,3.9,3.1,2.1,(18,16),2,'cajonV pretil'),'balconlad':(3.7,2.85,3.6,2.3,1.9,(16,52),4,'cajon pretil'),'corrido':(3.9,2.9,3.6,2.8,2.1,(16,18),2,'balconcorrido pretil'),'casa':(3.3,3.0,3.4,1.4,1.5,(52,20),2,'marco'),'casona':(3.7,3.2,3.2,1.2,1.9,(20,8),2,'balcon marco cornisa'),'apto50':(3.7,3.0,3.1,1.7,1.6,(52,14),2,'faja pretil')})
@@ -38,7 +38,7 @@ def tipo(e,h,rn):
     elif h<21:L=['apto50']*4+['deco']*2+['ladrillo']+['balcon']*2+['balconlad']+['racional']
     else:L=['balcon']*7+['balconlad']*3+['corrido']*3+['balconvid']*3+['apto50']*2+['deco']
     return L[rn.integers(len(L))]
-exec(compile(open(AQ+'/hitos_poc.py').read(),'hitos_poc.py','exec'))
+exec(compile(open(AQ+'/hitos_poc.py').read(),'hitos_poc.py','exec'));exec(compile(open(AQ+'/hitos_este.py').read(),'hitos_este.py','exec'))
 nf=0;ntej=0
 for i in I:
     g,t=cuer[i];e=ED[g]
@@ -115,7 +115,7 @@ for i in I:
             elif u<.7:cubo(xx,zq,a,rn.uniform(2.2,3.2),rn.uniform(2,2.8),y1,y1+2.3,0,osc(c,.92),41,hx('a9a6a0'))
             else:cubo(xx,zq,a,1,.7,y1,y1+.9,26,(210,210,206))
 lod=0;print('tramos partidos',TR[0]);print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC,'tejados',ntej)
-sueltos_poc()
+sueltos_poc();puertito()
 lod=0
 # arbolado de vereda con especie y altura censadas
 narb=0;muro=lambda x,z,r=.5:len(tr.query(Point(x,z),predicate='dwithin',distance=r))>0;ARB=[]

@@ -1,11 +1,15 @@
 # Empaqueta Pocitos: mapa/poc.json, mapa/poc2.json, calle/poc.json y js/poc.js
 import os,sys,json,gzip,base64,pickle;AQ=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,AQ)
 from base import *
-OUT=os.environ.get('SALIDA','/home/claude/mvd2127');D=pickle.load(open(AQ+'/gen.pkl','rb'));SU=pickle.load(open(AQ+'/suelo.pkl','rb'));FL=SU['FL'];gX,gZ,gNX,gNZ=SU['g'];E=1.3;OFF=np.array([450,-21.2,-280.]);buf=[];meta=[];zz=lambda d:((d<<1)^(d>>31)).astype(np.int64)
+OUT=os.environ.get('SALIDA','/home/claude/mvd2127');D=pickle.load(open(AQ+'/gen.pkl','rb'));SU=pickle.load(open(AQ+'/suelo.pkl','rb'));FL=SU['FL'];gX,gZ,gNX,gNZ=SU['g'];E=1.3;OFF=np.array([450,-21.2,-280.]);BUF={'':[]};META={'':[]};DOS=set();zz=lambda d:((d<<1)^(d>>31)).astype(np.int64)
 def suelo(x,z):
     u=np.clip((np.asarray(x)-gX)/4,0,gNX-1.001);v=np.clip((np.asarray(z)-gZ)/4,0,gNZ-1.001);i,j=u.astype(int),v.astype(int);a,b=u-i,v-j
     return (FL[j,i]*(1-a)+FL[j,i+1]*a)*(1-b)+(FL[j+1,i]*(1-a)+FL[j+1,i+1]*a)*b
 def poner(zona,clave,lod,p,uv,c,I):
+    # el detalle fino que tiene versión liviana va aparte, por zonas de 520 m: el juego lo baja al acercarse
+    a=''
+    if lod==0 and (zona,clave) in DOS:x,_,z=np.asarray(p,float).reshape(-1,3).mean(0);a='%d_%d'%(int((x+300)//520),int((z+1900)//520))
+    buf=BUF.setdefault(a,[]);meta=META.setdefault(a,[])
     I=np.asarray(I).ravel();c=np.asarray(c).astype(np.int64);p=(np.asarray(p,float)-OFF)*E
     # vértices repetidos: se unen los que comparten posición, textura y color
     K=np.c_[np.round(p*100).astype(np.int64),(np.asarray(uv).astype(np.int64) if uv is not None else np.zeros((len(p),0),int)),c];_,pri0,inv0=np.unique(K,axis=0,return_index=True,return_inverse=True);inv0=inv0.ravel();I=pri0[inv0[I]]
@@ -20,6 +24,7 @@ def poner(zona,clave,lod,p,uv,c,I):
     if uv is not None:bloque(np.asarray(uv)[u].astype(np.int64))
     for j in range(3):buf.append((np.diff(np.r_[0,c[:,j]])&255).astype('u1'))
     z=zz(np.diff(np.r_[0,inv]));buf.extend([(z&255).astype('u1'),(z>>8&255).astype('u1'),(z>>16&255).astype('u1')]);meta.append([int(zona),clave,int(lod),len(u),len(inv),[round(float(v),3) for v in o],[round(float(v),3) for v in A],1 if uv is not None else 0])
+DOS={(z,k) for z,k,l,*_ in D['out'] if l==1}
 for z,k,l,p,uv,c,I in D['out']:poner(z,k,l,p,uv,c,I)
 for n,p,I,c in SU['mallas']:
     c=np.round(255*(np.where(c<90,c*1.35,c)/255.)**2.0).clip(0,255).astype('u1') # a luz lineal: de día el sol la lava
@@ -27,10 +32,17 @@ for n,p,I,c in SU['mallas']:
     for q in np.unique(s):poner(3,'v'+n+str(q),0,p,None,c,I[s==q])
 for con in(True,False):
     L=[f for f in D['fut'] if (f[1] is not None)==con];p=np.array([f[0] for f in L],float).reshape(-1,3);uv=np.round(np.array([f[1] for f in L]).reshape(-1,2)*65535).astype('u2') if con else None;c=np.repeat(np.array([f[2] for f in L]),4,0);n=len(L);poner(8 if con else 9,'vtorres',0,p,uv,c,(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).ravel())
-b=gzip.compress(np.concatenate(buf).tobytes(),9,mtime=0);json.dump({'v':1,'vivos':[],'meta':meta,'b':base64.b64encode(b).decode()},open(OUT+'/mapa/poc.json','w'),separators=(',',':'));print('mapa/poc.json MB',round(os.path.getsize(OUT+'/mapa/poc.json')/1e6,2),'mallas',len(meta),'tri',sum(m[4] for m in meta if m[2]==0)//3)
+import glob
+for f in glob.glob(OUT+'/mapa/poc_*.json'):os.remove(f)
+def guardar(n,buf,**k):
+    b=gzip.compress(np.concatenate(buf).tobytes(),9,mtime=0);f='/mapa/poc'+n+'.json';json.dump({'v':1,**k,'b':base64.b64encode(b).decode()},open(OUT+f,'w'),separators=(',',':'));print(f,'MB',round(os.path.getsize(OUT+f)/1e6,2),'mallas',len(k['meta']),'tri',sum(m[4] for m in k['meta'])//3)
+DET=[]
+for a in sorted(k for k in BUF if k):
+    M=META[a];lo=np.min([m[5] for m in M],0);hi=np.max([np.array(m[5])+m[6] for m in M],0);DET.append(['_'+a,*[round(float(v)) for v in(lo[0],lo[2],hi[0],hi[2])]]);guardar('_'+a,BUF[a],meta=M)
+guardar('',BUF[''],vivos=[],meta=META[''],det=DET)
 g=lambda x,y,z:[round(float(v),1) for v in (np.array([x,y,z])-OFF)*E]
 S=np.load(AQ+'/traza.npy');seg=np.linalg.norm(np.diff(np.r_[S,S[:1]],axis=0),axis=1);L=seg.sum();s=np.r_[0,np.cumsum(seg)];w=np.arange(0,L,9.23);RUTA=[g(*[np.interp(t,s,np.r_[S[:,j],S[0,j]]) for j in range(3)]) for t in w]
-gx=np.arange(-960,1800,40);gz=np.arange(-1880,520,40)
+gx=np.arange(-960,2160,40);gz=np.arange(-2120,520,40)
 STR=''.join(chr(35+int(np.clip(round((float(suelo(x,z))+23)*2),0,88))) for z in gz for x in gx).replace('\\','[').replace('"','!')
 W=D['muros'];PW=[Polygon(m[2]).buffer(0) for m in W];tr=STRtree(PW);na,nb,CE=130,130,14;rot=0.;cel='';x0,z0=-300,-1290
 for b_ in range(nb):
@@ -65,9 +77,9 @@ for i in range(60,len(S),230):
 json.dump({'carteles':[[k,*g(x,y,z),round(s_*E,1),round(ry,3),i] for k,x,y,z,s_,ry,i in D['cart']],'cornisas':[],'holos':H},open(OUT+'/mapa/poc2.json','w'),separators=(',',':'))
 # manejo libre: suelo fino recortado al perímetro
 bx=PER.bounds;i0,i1=int((bx[0]-44-gX)//4),int((bx[2]+44-gX)//4)+1;j0,j1=int((bx[1]-44-gZ)//4),int((bx[3]+44-gZ)//4)+1;FF=FL[j0:j1,i0:i1];fi=dict(x0=gX+4*i0,z0=gZ+4*j0,paso=4,nx=i1-i0,nz=j1-j0)
-TIL={'RAMON MASINI':'RAMÓN MASINI','JOSE MARTI':'JOSÉ MARTÍ','JOSE ELLAURI':'JOSÉ ELLAURI','TOMAS DIAGO':'TOMÁS DIAGO','JUAN MARIA PEREZ':'JUAN MARÍA PÉREZ','JAIME ZUDAÑEZ':'JAIME ZUDÁÑEZ','FELIX BUXAREO':'FÉLIX BUXAREO','RBLA REPUBLICA DEL PERU':'RBLA REPÚBLICA DEL PERÚ','DR JOSE SCOSERIA':'DR JOSÉ SCOSERIA','JOSE BENITO LAMAS':'JOSÉ BENITO LAMAS','LAZARO GADEA':'LÁZARO GADEA','GUAYAQUI':'GUAYAQUÍ','KIBON':'KIBÓN','ATANASIO LAPIDO':'ATANASIO LAPIDO','AV BRASIL':'AVENIDA BRASIL','BV ESPAÑA':'BULEVAR ESPAÑA'}
+TIL={'RAMON MASINI':'RAMÓN MASINI','JOSE MARTI':'JOSÉ MARTÍ','JOSE ELLAURI':'JOSÉ ELLAURI','TOMAS DIAGO':'TOMÁS DIAGO','JUAN MARIA PEREZ':'JUAN MARÍA PÉREZ','JAIME ZUDAÑEZ':'JAIME ZUDÁÑEZ','FELIX BUXAREO':'FÉLIX BUXAREO','RBLA REPUBLICA DEL PERU':'RBLA REPÚBLICA DEL PERÚ','DR JOSE SCOSERIA':'DR JOSÉ SCOSERIA','JOSE BENITO LAMAS':'JOSÉ BENITO LAMAS','LAZARO GADEA':'LÁZARO GADEA','GUAYAQUI':'GUAYAQUÍ','KIBON':'KIBÓN','ATANASIO LAPIDO':'ATANASIO LAPIDO','AV BRASIL':'AVENIDA BRASIL','BV ESPAÑA':'BULEVAR ESPAÑA','BV 26 DE MARZO':'BULEVAR 26 DE MARZO','AV DR LUIS ALBERTO DE HERRERA':'AVENIDA LUIS ALBERTO DE HERRERA','JULIO CESAR':'JULIO CÉSAR','TOMAS DE TEZANOS':'TOMÁS DE TEZANOS','MELITON GONZALEZ':'MELITÓN GONZÁLEZ','TTE GRAL PABLO GALARZA':'PABLO GALARZA','PLACIDO ELLAURI':'PLÁCIDO ELLAURI','RBLA REP FEDERAL DE ALEMANIA':'RBLA REPÚBLICA FEDERAL DE ALEMANIA','RBLA PTE CHARLES DE GAULLE':'RBLA CHARLES DE GAULLE','PROF JUAN CARLOS SABAT PEBET':'JUAN CARLOS SABAT PEBET'}
 R1=lambda L:[[round(float(x),1),round(float(z),1)] for x,z in L];bor=PER.buffer(-1.2).simplify(.5)
 # el agua queda afuera: el perímetro sigue la orilla
 bor=bor.intersection(SU['tierra'].buffer(6).buffer(-6.5));bor=max(bor.geoms,key=lambda q:q.area) if hasattr(bor,'geoms') else bor;bor=Polygon(bor.exterior).simplify(1.)
-json.dump({'solo':1,'vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL.get(n,n)] for a,b_,n in D['nom']],'traj':D['traj']},open(OUT+'/calle/poc.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump({'solo':1,'vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL.get(n,n)] for a,b_,n in D['nom']],'traj':D['traj'],'salidas':[40,int(np.argmin([np.hypot(x-1690,z+1300) for x,z in D['traj']]))]},open(OUT+'/calle/poc.json','w'),separators=(',',':'),ensure_ascii=False)
 print('muros',len(W),'borde',len(bor.exterior.coords),{f:round(os.path.getsize(OUT+'/'+f)/1e6,2) for f in('mapa/poc2.json','calle/poc.json','js/poc.js')},'holos',len(H),'pista',round(L*E))

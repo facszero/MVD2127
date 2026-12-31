@@ -82,4 +82,4 @@ export const CIRCUITOS = [
 ];
 // Manejo libre: el mismo Centro, sin pista y con la vida de la calle
 export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, mapas: ['centro', 'cv'], medio: [-900, 420], nombre: 'Centro y Ciudad Vieja', lema: 'Sin pista, sin apuro', trafico: 170 };
-export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'pocitos-libre', libre: true, nombre: 'Pocitos', lema: 'Rambla, arena y sin apuro', trafico: 170 };
+export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'pocitos-libre', libre: true, nombre: 'Pocitos y Buceo', lema: 'De Trouville al Puertito, sin apuro', trafico: 170 };

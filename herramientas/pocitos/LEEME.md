@@ -21,3 +21,9 @@ Al sur de Trouville no hay hoja de alturas: 128 edificios de fondo llevan una al
 - La malla `debajo` va por debajo del mínimo del terreno: con la grilla gruesa asomaba en la calzada.
 - El detalle fino se ve a 150 unidades en Pocitos (210 en los demás). `detalle.k` (js/ciudad.js) lo achica solo si el equipo no llega.
 - Los búferes de la ciudad se sueltan al subirlos a la placa; si se pierde el contexto WebGL, `js/main.js` rearma el mundo y vuelve al mismo lugar.
+
+## Extensión al Buceo
+- `PER` llega ahora a Montevideo Shopping, World Trade Center, Rambla Armenia y Puertito del Buceo.
+- `hitos_este.py`: Shopping, torres del WTC, Panamericano, Torres Náuticas, Torres del Puerto, Caelus, Forum y Yacht Club, con plantas y alturas medidas y rasgos vistos en fotos de Wikimedia Commons (no se usa ninguna imagen).
+- `barcos.py` detecta barcos y muelles en la ortofoto y escribe `puerto.json`.
+- `pack_poc.py` separa el detalle fino en `mapa/poc_<x>_<z>.json` (zonas de 520 m). El juego baja `mapa/poc.json` para empezar y cada zona al acercarse; lo que queda lejos se suelta de la placa.
