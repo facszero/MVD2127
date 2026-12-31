@@ -10,7 +10,8 @@ import { frontage, installLibertador, streetContact, blocks as FRENTES } from '.
 import { climate, W, H, X, Z, step } from './clima.js';
 import { atmosphere } from './atmosfera.js';
 import TRAMOS from './tramos-datos.js';
-import { Barrio } from './barrio.js';
+import { Barrio, GENTE, LARGO } from './barrio.js';
+import { shuttle } from './movimiento.js';
 
 export const E = 1.3, OX = 450, OY = -21.2, OZ = -280; // escala y origen, en metros reales
 export const LIM = [-330, 1292, -331, 258]; // caja que contiene el perímetro; crece cuando se carga Ciudad Vieja
@@ -107,6 +108,13 @@ export class Calle {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
     this.mb = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, yo: { value: new THREE.Vector3() }, A: { value: new THREE.Color(def.colB) }, B: { value: new THREE.Color('#36d8ff') } }, vertexShader: 'varying vec2 u;varying vec3 w;void main(){u=uv;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;varying vec3 w;uniform float t;uniform vec3 yo,A,B;void main(){float d=distance(w,yo),c=smoothstep(110.,12.,d);vec2 q=vec2(u.x*.5,u.y*9.);float h=step(.5,fract((q.x+abs(fract(q.y)-.5)*1.4)*.5-t*.6));float r=smoothstep(.06,.0,abs(fract(u.y*3.)-.5))+smoothstep(.04,0.,abs(u.y-.97))*2.;float f=pow(clamp(1.-u.y,0.,1.),1.6); /* el borde puede dar u.y>1 y pow de negativo no existe */ vec3 k=mix(B,A,c);gl_FragColor=vec4(max(vec3(0.),k)*(r*.55+h*(.10+.5*c)+.12)*(f+.12)*(.55+c),1.);}' });
     this.muro = new THREE.Mesh(g, this.mb); this.muro.renderOrder = 7; scene.add(this.muro);
+  }
+  // manejo libre: baja y prepara a todo el elenco durante la carga, para que nadie aparezca con un tirón
+  async precargar(rn, scene, cam, rt, paso) {
+    const todos = [...GENTE, ...Object.keys(LARGO), ...(this.barrio && V?.solo ? [] : ['pino', 'abedul'])], hay = await this.gente.preload(todos, paso), p = this.camara(cam).position, pose = shuttle(1, 20, 1.2, 1.5), ant = rn.getRenderTarget(), vistas = new Set();
+    rn.setRenderTarget(rt); // se compila para el mismo destino en el que después se dibuja
+    for (let i = 0; i < hay.length; i += 5) { this.gente.begin(false, this.noche, 0, false); for (const n of hay.slice(i, i + 5)) this.gente.show(n, [p.x, p.y, p.z, 0], 30, pose); try { rn.compile(scene, cam); } catch {} this.g.traverse(o => { for (const m of o.isMesh ? [].concat(o.material) : []) for (const x of [m.map, m.normalMap, m.emissiveMap, m.metalnessMap, m.roughnessMap]) if (x?.image && !vistas.has(x)) { vistas.add(x); rn.initTexture(x); } }); await new Promise(r => setTimeout(r, 0)); }
+    this.gente.begin(this.eco, this.noche, 0, false); rn.setRenderTarget(ant);
   }
   camara(cam) { const c = this.cam; c.fov = cam.fov; c.aspect = cam.aspect; c.near = cam.near; c.far = cam.far; c.position.set(cam.position.x / E + OX, cam.position.y / E + OY, cam.position.z / E + OZ); c.quaternion.copy(cam.quaternion); c.projectionMatrix.copy(cam.projectionMatrix); c.matrix.compose(c.position, c.quaternion, c.scale); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert(); c.updateMatrixWorld = () => {}; this.fr.setFromProjectionMatrix(this.m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); return c; }
   tick(dt, cam) {

@@ -65,14 +65,14 @@ export function cast(root,d,floor,redraw,mobile,cpu,notify){
  const loader=new GLTFLoader().register(parser=>{parser.textureLoader=new T.TextureLoader(parser.options.manager);return {name:'texturas_img'}}),group=new T.Group(),assets=new Map(),pending=new Set(),failed=new Map()
  const shadows=contactShadows(group,floor)
  const actors=new Map(),waiting=[],pool=[],spots=fixtures(d,floor)
- let clock=0,rain=false,running=0,limit=0,left=0,used=0,cap=0,night=false,eco=false
+ let lote=2,clock=0,rain=false,running=0,limit=0,left=0,used=0,cap=0,night=false,eco=false
  group.name='Montevideo 2127 · Modelos';root.add(group)
  function requested(name){
   if(assets.has(name)||pending.has(name)||performance.now()<(failed.get(name)||0))return
   pending.add(name);waiting.push(name);pump()
  }
  function pump(){
-  while(waiting.length&&running<2){
+  while(waiting.length&&running<lote){
    const name=waiting.shift()
    running++
    fetch('calle/modelos/'+name+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>loader.parseAsync(Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer,'')).then(gltf=>{
@@ -173,7 +173,7 @@ export function cast(root,d,floor,redraw,mobile,cpu,notify){
     shadows.add(p,3.35,1.82,floor(p[0],p[2])-.075,0,true)
    }else if(name==='aerotaxi'&&Math.abs(p[1]-34.49)<.32&&Math.abs(p[0]-373.47)<.4){
     shadows.add(p,3.45,1.82,34.055,0)
-   }else if(name==='omnibus'&&spots[0].p===p)shadows.add(p,5.1,1.78,p[1]-.31,.026)
+   }else if(name==='omnibus'&&spots[0]?.p===p)shadows.add(p,5.1,1.78,p[1]-.31,.026)
   }
   left-=count;used++
   return true
@@ -191,11 +191,17 @@ export function cast(root,d,floor,redraw,mobile,cpu,notify){
   }
   return false
  }
- async function preload(){
-  const names=Object.keys(files)
-  names.forEach(requested)
-  while(pending.size)await new Promise(done=>setTimeout(done,40))
-  return names.filter(n=>!assets.has(n))
+ async function preload(names,step,limit=20000){
+  const end=performance.now()+limit,all=names.length
+  lote=4;names.forEach(requested)
+  for(;;){
+   const left=names.filter(n=>!assets.has(n)&&!failed.has(n)).length
+   step?.(all-left,all)
+   if(!left||performance.now()>end)break
+   await new Promise(done=>setTimeout(done,60))
+  }
+  lote=2
+  return names.filter(n=>assets.has(n))
  }
  return {show,begin,budget,spots,block,preload,info:()=>({triangles:limit-left,calls:used})}
 }

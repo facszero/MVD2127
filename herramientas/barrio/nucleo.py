@@ -128,3 +128,24 @@ def techo(p,y1,rc):
     X=G[sec,lod]
     for s in cdt(p).geoms:
         a,b,f=orient(s).exterior.coords[:3];uv=[((1+.1+.8*((k[0]*.31)%1))/8,(5+.1+.8*((k[1]*.31)%1))/8) for k in(a,b,f)];pt=[(k[0],y1,k[1]) for k in(f,b,a)];X[0].append((*pt,pt[2]));X[1].append((*uv,uv[2]));X[2].append((rc,)*4)
+def tramos(co,i,y1,bajo):
+    # parte cada pared según la altura del vecino a lo largo de ella: si el vecino está retirado, el frente de la medianera queda a la vista
+    for a,b in zip(co,co[1:]):
+        L=np.hypot(a[0]-b[0],a[1]-b[1])
+        if L<.25:continue
+        C=Cara(a,b);n=max(1,int(np.ceil(L/.6)));V=[]
+        for k in range(n):
+            m=C.p(L*(k+.5)/n,0,.45);v=max([W[I[j]][1] for j in tr.query(Point(m[0],m[2]),predicate='within') if I[j]!=i],default=-99)
+            V.append(99. if v>=y1-.15 else v if v>bajo+.3 else -99.)
+        k0=0;R=[]
+        for k in range(1,n+1):
+            if k==n or abs(V[k]-V[k0])>.3:R.append([k0,k,V[k0]]);k0=k
+        # un tramo suelto de una sola muestra se suma al vecino más bajo, así no quedan rendijas
+        k=0
+        while len(R)>1 and k<len(R):
+            if R[k][1]-R[k][0]==1 and L/n<.7:
+                o=[j for j in(k-1,k+1) if 0<=j<len(R)];j=min(o,key=lambda j:R[j][2]);R[j][2]=min(R[j][2],R[k][2]);R[j][0]=min(R[j][0],R[k][0]);R[j][1]=max(R[j][1],R[k][1]);R.pop(k);k=0
+            else:k+=1
+        for k0,k1,v in R:
+            f=lambda t:(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n);TR[0]+=len(R)>1;yield f(k0),f(k1),v
+TR=[0]

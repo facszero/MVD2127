@@ -3,7 +3,7 @@ import { shuttle } from './movimiento.js';
 import { carModel } from './transito.js';
 import * as THREE from 'three';
 
-const LARGO = { cohete: 7.3, colossus: 4.52, deportivo: 4.85, carguero: 6.9, desert: 4.92, aerotaxi: 4.7, omnibus: 8.55 }, GENTE = ['sombrero', 'neon', 'n7', 'cy7x', 'shadow', 'centinela', 'inventor', 'viajera', 'ironclad'];
+export const LARGO = { cohete: 7.3, colossus: 4.52, deportivo: 4.85, carguero: 6.9, desert: 4.92, aerotaxi: 4.7, omnibus: 8.55 }, GENTE = ['sombrero', 'neon', 'n7', 'cy7x', 'shadow', 'centinela', 'inventor', 'viajera', 'ironclad'];
 const mod = (x, n) => ((x % n) + n) % n;
 
 export class Barrio {

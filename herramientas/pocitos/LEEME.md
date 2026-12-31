@@ -15,3 +15,9 @@ A diferencia de Ciudad Vieja, no parte de una maqueta: arma todo con datos abier
 Datos: siluetas, aceras, manzanas, vías, espacios públicos, arbolado, rocas y acera de la rambla (WFS de la Intendencia); modelo de superficie 2024, hojas J-29-C-4-O-2 a O-8; terreno de 1 m y ortoimagen de la IDE; direcciones y senderos de OpenStreetMap.
 
 Al sur de Trouville no hay hoja de alturas: 128 edificios de fondo llevan una altura supuesta.
+
+## Notas de rendimiento y paredes
+- `tramos()` (en `herramientas/barrio/nucleo.py`) parte cada pared según la altura del vecino a lo largo de ella. Mirar sólo el punto medio dejaba sin pared el frente de las medianeras cuando el vecino estaba retirado.
+- La malla `debajo` va por debajo del mínimo del terreno: con la grilla gruesa asomaba en la calzada.
+- El detalle fino se ve a 150 unidades en Pocitos (210 en los demás). `detalle.k` (js/ciudad.js) lo achica solo si el equipo no llega.
+- Los búferes de la ciudad se sueltan al subirlos a la placa; si se pierde el contexto WebGL, `js/main.js` rearma el mundo y vuelve al mismo lugar.

@@ -16,6 +16,7 @@ def suelo(x,z):
     u=np.clip((np.asarray(x)-X0)/4,0,NX-1.001);v=np.clip((np.asarray(z)-Z0)/4,0,NZ-1.001);i,j=u.astype(int),v.astype(int);a,b=u-i,v-j
     return (FL[j,i]*(1-a)+FL[j,i+1]*a)*(1-b)+(FL[j+1,i]*(1-a)+FL[j+1,i+1]*a)*b
 sal=[]
+FM=nd.minimum_filter(FL,9)
 def malla(nombre,g,col,dy=0.,paso=16,var=0):
     P=[];I=[];C=[];rg=np.random.default_rng(3);partes=[p for p in (g.geoms if hasattr(g,'geoms') else [g]) if p.geom_type=='Polygon' and p.area>.05]
     for p in partes:
@@ -31,10 +32,12 @@ def malla(nombre,g,col,dy=0.,paso=16,var=0):
                         if (q[1,0]-q[0,0])*(q[2,1]-q[0,1])-(q[2,0]-q[0,0])*(q[1,1]-q[0,1])>0:q=q[::-1]
                         I.append([len(P),len(P)+1,len(P)+2]);P.extend((x,z) for x,z in q);C.extend([tuple(min(255,v*k) for v in col)]*3)
     if not P:return
-    P=np.array(P);y=suelo(P[:,0],P[:,1])+dy;sal.append((nombre,np.c_[P[:,0],y,P[:,1]],np.array(I),np.array(C).astype('u1')));print(nombre,len(I),round(time.time()-T0))
+    P=np.array(P);y=suelo(P[:,0],P[:,1])+dy
+    if nombre=='debajo':y=FM[np.clip(np.round((P[:,1]-Z0)/4),0,NZ-1).astype(int),np.clip(np.round((P[:,0]-X0)/4),0,NX-1).astype(int)]+dy # va por debajo de todo aunque el terreno se curve
+    sal.append((nombre,np.c_[P[:,0],y,P[:,1]],np.array(I),np.array(C).astype('u1')));print(nombre,len(I),round(time.time()-T0))
 ZT=tierra.intersection(Z);r_=lambda g,*m:make_valid(g.intersection(ZT).difference(U(list(m)))) if m else make_valid(g.intersection(ZT))
 rocas_=r_(rocas);playa_=r_(playa,rocas,ram);pas=r_(pasto,rocas,playa,ram);ace_=r_(ace,pasto,playa,ram);man_=r_(man,ace,pasto,ram);ram_=r_(ram);cal_=r_(ZT,rocas,playa,pasto,ram,ace,man)
-malla('debajo',ZT,(84,84,90),-.3,24);malla('calzada',cal_,(66,68,78),0,20);malla('manzanas',man_,(104,110,94),.1,24,var=.03)
+malla('debajo',ZT,(84,84,90),-.3,24);malla('calzada',cal_,(76,75,75),0,16);malla('manzanas',man_,(120,119,108),.1,24,var=.03)
 bo=ace_.buffer(0).difference(ace_.buffer(-.28,join_style=2));malla('aceras',ace_.buffer(-.28,join_style=2),(150,144,138),.12,24,var=.03);malla('cordones',bo.intersection(cal_.buffer(.4,quad_segs=1)),(188,184,178),.13,48)
 malla('manzanas2',bo.difference(cal_.buffer(.4,quad_segs=1)),(150,144,138),.12,48)
 malla('playa',playa_,(226,204,160),0,16,.03);malla('rocas',rocas_,(112,100,90),.1,8,.16)

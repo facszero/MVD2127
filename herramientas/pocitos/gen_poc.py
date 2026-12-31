@@ -64,9 +64,8 @@ for i in I:
             else:lejana(C,max(bajo,v),y1,ysb,tp,c)
         techo(p,y1,hx('a5654c') if h<10 and rn.random()<.35 else hx('b0aaa0'));continue
     sec='0v%d_%d'%(int(x//130),int(zz//170));ph=.75 if y1-ysb>8 else .45;lejos=p.distance(circ)>11.5;frentes=[]
-    for a,b in zip(co,co[1:]):
-        if np.hypot(a[0]-b[0],a[1]-b[1])<.25:continue
-        C=Cara(a,b);m=C.p(C.L/2,0,.45);pm=Point(m[0],m[2]);v=max([W[I[j]][1] for j in tr.query(pm,predicate='within') if I[j]!=i],default=-99)
+    for a,b,v in tramos(co,i,y1,bajo):
+        C=Cara(a,b);m=C.p(C.L/2,0,.45);pm=Point(m[0],m[2])
         if v>=y1-.15:continue
         L=C.L;libre=v<-90 or (not base and v<=y0+.3);calle=None
         if libre and L>1.6:
@@ -115,7 +114,7 @@ for i in I:
             if u<.35:r=rn.uniform(.55,.9);y=y1+(.9 if rn.random()<.6 else 0);cc=[hx('6f8fae'),hx('d8d4ca'),hx('8fa0a8')][rn.integers(3)];(cubo(xx,zq,a,1.3,1.3,y1,y,2,hx('a39c92')) if y>y1 else None);rev(xx,zq,[(r,y),(r,y+1.5),(.01,y+1.7)],cc,8)
             elif u<.7:cubo(xx,zq,a,rn.uniform(2.2,3.2),rn.uniform(2,2.8),y1,y1+2.3,0,osc(c,.92),41,hx('a9a6a0'))
             else:cubo(xx,zq,a,1,.7,y1,y1+.9,26,(210,210,206))
-lod=0;print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC,'tejados',ntej)
+lod=0;print('tramos partidos',TR[0]);print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC,'tejados',ntej)
 sueltos_poc()
 lod=0
 # arbolado de vereda con especie y altura censadas

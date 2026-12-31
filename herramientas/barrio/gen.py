@@ -79,9 +79,8 @@ for i in I:
     c=osc(c,rn.uniform(.86,1.03));stats[tp]+=base;hito=nm and nm!='Puerto de Montevideo'
     if hito:z='A'
     bajo=y0-.4 if base else y0;lejos=p.distance(circ)>13;ph=.75 if y1-ysb>5 else .5;co=list(p.exterior.coords);frentes=[]
-    for a,b in zip(co,co[1:]):
-        if np.hypot(a[0]-b[0],a[1]-b[1])<.25:continue
-        C=Cara(a,b);m=C.p(C.L/2,0,.45);pm=Point(m[0],m[2]);v=max([W[I[j]][1] for j in tr.query(pm,predicate='within') if I[j]!=i],default=-99)
+    for a,b,v in tramos(co,i,y1,bajo):
+        C=Cara(a,b);m=C.p(C.L/2,0,.45);pm=Point(m[0],m[2])
         if v>=y1-.15:continue
         L=C.L;libre=v<-90;calle=None
         if libre and L>1.6:

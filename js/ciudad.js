@@ -5,6 +5,7 @@ import { suelo as sueloCentro } from './centro.js';
 import { suelo as sueloCV } from './cv.js';
 import { suelo as sueloPoc } from './poc.js';
 
+export const detalle = { k: 1 };
 const datos = new Map(); let imgs = null; // los barrios comparten el atlas del Centro
 const bajar = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
 const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
@@ -32,6 +33,10 @@ function* mallas({ meta, D }) {
   }
 }
 
+// una vez en la placa, la copia en memoria sobra (si la placa se reinicia, main.js rearma el mundo)
+function vaciar() { this.array = null; }
+const soltar = g => { for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(vaciar); };
+
 export function ciudadReal(def, scene, q, kit, up, clima) {
   const M = def.mapas || [def.real], a = def.amb, dia = a.noche < 0.4, tx = imgs.map((im, i) => { const t = new THREE.Texture(im); t.flipY = false; t.anisotropy = q.sombras ? 8 : 4; if (i === 0 || i > 2) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; });
   // la luz de la calle sube por las fachadas y se apaga con la altura; el color cambia por tramo
@@ -54,11 +59,12 @@ export function ciudadReal(def, scene, q, kit, up, clima) {
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, fut[zona]); m.name = 'futuro' + clave; scene.add(m); if (zona === 10) { m.position.fromArray(d.vivos[vivos.length]); vivos.push(m); } continue;
     }
     const al = new Float32Array(n); for (let i = 0; i < n; i++) al[i] = P[i * 3 + 1] - alt(P[i * 3], P[i * 3 + 2]);
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('alto', new THREE.BufferAttribute(al, 1)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, U ? edif : piso); m.receiveShadow = true; m.castShadow = q.sombras && zona !== 4 && zona !== 3; m.matrixAutoUpdate = false; m.name = 'real' + zona + clave; scene.add(m);
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('alto', new THREE.BufferAttribute(al, 1)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); { const N = g.attributes.normal.array, B = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) B[i * 4 + j] = Math.round(N[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(B, 4, true)); } g.computeBoundingBox(); g.computeBoundingSphere();
+    soltar(g); const m = new THREE.Mesh(g, U ? edif : piso); m.receiveShadow = true; m.castShadow = q.sombras && zona !== 4 && zona !== 3; m.matrixAutoUpdate = false; m.name = 'real' + zona + clave; scene.add(m);
     const k = zona + clave, o = grupos.get(k) || grupos.set(k, { L: [], box: new THREE.Box3(), clave, zona }).get(k); o.L[lod] = m; o.box.union(g.boundingBox);
   } }
-  const cerca = nivel === 2 ? 210 : 90; up.push((dt, t, cam) => { if (!cam) return; for (const o of grupos.values()) { const s = o.box.distanceToPoint(cam.position); if (o.clave === 'mob' && s > 320) { for (const m of o.L) if (m) m.visible = false; continue; } if (!o.L[0] || !o.L[1]) { (o.L[0] || o.L[1]).visible = true; continue; } const f = s < cerca * (o.fino ? 1.15 : 1); o.fino = f; o.L[0].visible = f; o.L[1].visible = !f; } });
+  // detalle fino sólo cerca; `detalle` baja solo si el equipo no llega y cada cuadro sube a la placa un sector nuevo como mucho
+  const cerca = nivel === 2 ? (M.includes('poc') ? 150 : 210) : 90; let cu = 0; up.push((dt, t, cam) => { if (!cam) return; let sube = cu++ < 3 ? 99 : 1; for (const o of grupos.values()) { const s = o.box.distanceToPoint(cam.position); if (o.clave === 'mob' && s > 320) { for (const m of o.L) if (m) m.visible = false; continue; } if (!o.L[0] || !o.L[1]) { (o.L[0] || o.L[1]).visible = true; continue; } let f = s < cerca * detalle.k * (o.fino ? 1.15 : 1); if (f && !o.listo) { if (sube > 0 || s < 12) { sube--; o.listo = true; } else f = false; } o.fino = f; o.L[0].visible = f; o.L[1].visible = !f; } });
   // capa 2127: carteles en las fachadas, cornisas encendidas y hologramas sobre las azoteas
   const neon = [def.colA, def.colB, '#36d8ff', '#ff4fa0', '#b56bff'];
   up.push((dt, t) => vivos.forEach((m, i) => { if (i === 1) { m.rotation.z = t * 0.36; m.rotation.y = 0.34 * Math.sin(t * 0.55); } else m.rotation.y = t * 0.53; }));
