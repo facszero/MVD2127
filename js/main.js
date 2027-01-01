@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { CIRCUITOS, LIBRE, LIBRE_POC, LIBRE_POC_DIA, LIBRE_PRA, LIBRE_PRA_DIA } from './circuits.js';
+import { CIRCUITOS, LIBRE, LIBRE_POC, LIBRE_PRA, FRANJAS, franjaDe, aLaHora } from './circuits.js';
 import { Libre, minimapa } from './libre.js';
 import { FLOTA, ESCALA, cargar, cargarPersona, crearVehiculo, pulso, tinte, tintar, deFabrica, claro } from './vehicles.js';
 import { buildWorld } from './world.js';
@@ -20,7 +20,7 @@ const $ = i => document.getElementById(i), test = new URLSearchParams(location.s
 const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window, V3 = THREE.Vector3;
 let store = {}; try { store = JSON.parse(localStorage.getItem('mvd2127') || '{}'); } catch {} const save = () => { try { localStorage.setItem('mvd2127', JSON.stringify(store)); } catch {} };
 const op = store.op = { cal: 'auto', asist: touch, mus: 0.55, fx: 0.8, cam: 0, ...store.op }; store.mejor ||= {}; store.neon ||= {}; for (const v of FLOTA) for (const k of ['e', 'l']) { const c = store.neon[v.id]?.[k]; if (/^#[0-9a-f]{6}$/i.test(c)) (tinte[v.id] ||= {})[k] = c; }
-const sel = { modo: 'carrera', circ: store.circ ?? 0, veh: Math.max(0, store.vid ? FLOTA.findIndex(v => v.id === store.vid) : Math.min((store.veh ?? 0) + (store.veh > 1 ? 1 : 0), FLOTA.length - 1)), clase: store.clase ?? 0 }; let campeonato = null;
+const sel = { modo: 'carrera', circ: store.circ ?? 0, veh: Math.max(0, store.vid ? FLOTA.findIndex(v => v.id === store.vid) : Math.min((store.veh ?? 0) + (store.veh > 1 ? 1 : 0), FLOTA.length - 1)), clase: store.clase ?? 0, hora: store.hora }; let campeonato = null;
 audio.vols.mus = op.mus; audio.vols.fx = op.fx;
 
 /* ---------- Render ---------- */
@@ -75,7 +75,7 @@ class Nave {
 let W, race, naves, chis, pyM, estado = 'carga', T0 = 0, clk = 0, sac = 0, dolor = 0, fovK = 0, cu = new V3(0, 1, 0), atr = { t: 0, i: 0, m: 0 }, mundoId = null;
 const espera = () => new Promise(r => (document.hidden || test ? setTimeout(r, 10) : requestAnimationFrame(() => setTimeout(r, 30))));
 const enPoc = () => sel.desde === 'poc' || sel.desde === 'pue', enPra = () => sel.desde === 'pra' || sel.desde === 'via';
-const defDe = i => (i === 'libre' ? (enPoc() ? (sel.dia ? LIBRE_POC_DIA : LIBRE_POC) : enPra() ? (sel.dia ? LIBRE_PRA_DIA : LIBRE_PRA) : LIBRE) : CIRCUITOS[i]);
+const zonaLibre = () => (enPoc() ? LIBRE_POC : enPra() ? LIBRE_PRA : LIBRE), defDe = i => (i === 'libre' ? aLaHora(zonaLibre(), sel.hora) : CIRCUITOS[i]);
 async function cargarMundo(i) { const id = defDe(i).id + op.cal; if (mundoId === id && W) return; await prepararCiudad(defDe(i)); if (W) W.dispose(); W = null; await espera(); W = buildWorld(defDe(i), rn, Q()); mundoId = id; }
 function limpiar() { if (naves) for (const n of naves) { W?.scene.remove(n.g, n.so, n.lu); n.es.forEach(e => { W?.scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); }); n.bub.geometry.dispose(); n.bub.material.dispose(); n.so.material.dispose(); n.lu.material.dispose(); } if (chis) { W?.scene.remove(chis.m); chis.m.geometry.dispose(); } if (pyM) for (const m of pyM.values()) W?.scene.remove(m); naves = null; }
 function montar(cfg) { limpiar(); race = W.def.libre ? new Libre(W, cfg) : new Race(W.track, W, cfg); document.body.classList.toggle('libre', !!W.def.libre); naves = race.R.map(r => new Nave(W.scene, r, r.yo)); chis = new Chispas(W.scene); pyM = new Map(); rp.scene = W.scene; fin.uniforms.expo.value = W.def.amb.expo; if (bloom) { bloom.strength = 0.22 + W.noche * 0.36; bloom.threshold = 1.15; } clk = 0; sac = dolor = fovK = 0; T0 = 0; }
@@ -211,8 +211,8 @@ function camHolo(dt) {
   const q = $('eti').children, w = innerWidth, h = innerHeight, us = []; holo.et.slice(0, q.length).forEach((x, i) => { pv.copy(x.p).project(cam); let X = (pv.x + 1) / 2 * w, Y = (1 - pv.y) / 2 * h; const an = q[i].offsetWidth; const libre = X > w * (v ? 0.02 : 0.4) + an * (v ? 0.5 : 0.2) && X < w - an / 2 - 6 && Y > h * 0.13 && Y < h * (v ? 0.42 : 0.78) && !us.some(([a, b, c]) => Math.abs(a - X) < (an + c) / 2 + 6 && Math.abs(b - Y) < 30); q[i].style.opacity = libre ? 1 : 0; if (libre) { us.push([X, Y, an]); q[i].style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; } });
 }
 const ZONA = "34° 54' S  56° 11' O";
-const salida = () => { const b = $('vds'); b.hidden = sel.modo !== 'libre'; b.textContent = 'Salir desde: ' + ({ cv: 'Plaza Matriz', poc: 'Rambla de Pocitos', pue: 'Puertito del Buceo', pra: 'Avenida Buschental, Prado', via: 'Viaducto de Agraciada' }[sel.desde] || 'Plaza Independencia'); $('vdh').hidden = b.hidden || !(enPoc() || enPra()); $('vdh').textContent = 'Hora: ' + (sel.dia ? 'Día' : 'Atardecer'); };
-$('vdh').addEventListener('click', () => { audio.init(); audio.fx('ui'); sel.dia = !sel.dia; salida(); });
+const salida = () => { const b = $('vds'); b.hidden = sel.modo !== 'libre'; b.textContent = 'Salir desde: ' + ({ cv: 'Plaza Matriz', poc: 'Rambla de Pocitos', pue: 'Puertito del Buceo', pra: 'Avenida Buschental, Prado', via: 'Viaducto de Agraciada' }[sel.desde] || 'Plaza Independencia'); $('vdh').hidden = b.hidden; $('vdh').textContent = 'Hora: ' + FRANJAS[franjaDe(zonaLibre(), sel.hora)]; };
+$('vdh').addEventListener('click', () => { audio.init(); audio.fx('ui'); const f = Object.keys(FRANJAS); sel.hora = store.hora = f[(f.indexOf(franjaDe(zonaLibre(), sel.hora)) + 1) % f.length]; save(); salida(); });
 $('vds').addEventListener('click', () => { audio.init(); audio.fx('ui'); sel.desde = { centro: 'cv', cv: 'poc', poc: 'pue', pue: 'pra', pra: 'via' }[sel.desde || 'centro'] || 'centro'; salida(); });
 function aVehiculo() { estado = 'garaje'; ver('vehiculo'); const gj = sel.modo === 'garaje', C = CIRCUITOS[sel.circ].nombre; solapa(false); $('vpo').textContent = gj ? 'Flota completa // 16 vehículos' : sel.modo === 'campeonato' ? 'Campeonato // ' + CLASES[sel.clase].nombre : sel.modo === 'libre' ? 'Manejo libre // ' + CLASES[sel.clase].nombre : `Próxima carrera: ${C} // ${CLASES[sel.clase].nombre}`; salida(); $('vJ').querySelector('.tx').textContent = gj ? 'Elegir' : sel.modo === 'libre' ? 'A la calle' : 'Correr'; elegirV(sel.veh); rp.scene = garaje().sc; fin.uniforms.expo.value = 1.12; fin.uniforms.vel.value = 0; if (bloom) { bloom.strength = 0.42; bloom.threshold = 1; } }
 $('puntos').innerHTML = FLOTA.map((v, i) => `<button class="mi" data-m="tab" data-i="${i}"><img src="img/${v.id}.webp" alt="" loading="lazy" draggable="false"><span>${v.nombre}</span></button>`).join(''); $('puntos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ui(elegirV)(+b.dataset.i); });

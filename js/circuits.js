@@ -82,8 +82,16 @@ export const CIRCUITOS = [
 // Manejo libre: el mismo Centro, sin pista y con la vida de la calle
 export const LIBRE = { ...CIRCUITOS[1], id: 'centro-libre', libre: true, mapas: ['centro', 'cv'], medio: [-900, 420], nombre: 'Centro y Ciudad Vieja', lema: 'Sin pista, sin apuro', trafico: 170 };
 export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'pocitos-libre', libre: true, nombre: 'Pocitos y Buceo', lema: 'De Trouville al Puertito, sin apuro', trafico: 170 };
-// el mismo paseo a pleno sol
+// franjas del día para el manejo libre; cada zona tiene la suya de origen y se puede elegir cualquiera
 const DIA = { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 };
-export const LIBRE_POC_DIA = { ...LIBRE_POC, id: 'pocitos-dia', amb: DIA };
 export const LIBRE_PRA = { ...CIRCUITOS.find(c => c.id === 'prado'), id: 'prado-libre', libre: true, nombre: 'El Prado', lema: 'Del Rosedal a Paso Molino, sin apuro', trafico: 150 };
-export const LIBRE_PRA_DIA = { ...LIBRE_PRA, id: 'prado-dia', amb: { ...DIA, niebla: ['#c9e2e4', 0.0006] } };
+const ALBA = { cielo: ['#3d6db4', '#e3a2a4', '#ffe2b4'], nubes: '#ffd3c4', cub: 0.5, sol: [0.78, 0.2, 0.3], solCol: '#ffd0a0', luz: 2.9, amb: 0.95, niebla: ['#dcb4b0', 0.0007], noche: 0.36, estrellas: 0.05, expo: 0.95 };
+const LILA = LIBRE_POC.amb, LUNA = { ...NOCHE, luz: 0.85, amb: 0.95, niebla: ['#2b3768', 0.0005] };
+export const FRANJAS = { alba: 'Amanecer', dia: 'Día', tarde: 'Atardecer', noche: 'Noche' };
+const HORAS = {
+  'centro-libre': { base: 'noche', alba: ALBA, dia: DIA, tarde: LILA, noche: LIBRE.amb },
+  'pocitos-libre': { base: 'tarde', alba: ALBA, dia: DIA, tarde: LILA, noche: LUNA },
+  'prado-libre': { base: 'tarde', alba: { ...ALBA, niebla: ['#d8bdb4', 0.0009] }, dia: { ...DIA, niebla: ['#c9e2e4', 0.0006] }, tarde: LIBRE_PRA.amb, noche: { ...LUNA, niebla: ['#2b3f60', 0.0007] } },
+};
+export const franjaDe = (d, h) => (FRANJAS[h] ? h : HORAS[d.id].base);
+export const aLaHora = (d, h) => { const f = franjaDe(d, h); return { ...d, id: d.id + '-' + f, amb: HORAS[d.id][f] }; };
