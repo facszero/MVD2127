@@ -35,12 +35,14 @@ PAL=[hx(k) for k in 'f3f1ea ece8de e2dccf f2ecdf dcd6ca d2d0ca e8dfd0 f6f3ee e6e
 TIPO.update({'balcon':(3.7,2.85,3.7,2.6,2.0,(16,52),2,'cajon pretil'),'balconvid':(3.9,2.85,3.9,3.1,2.1,(18,16),2,'cajonV pretil'),'balconlad':(3.7,2.85,3.6,2.3,1.9,(16,52),4,'cajon pretil'),'corrido':(3.9,2.9,3.6,2.8,2.1,(16,18),2,'balconcorrido pretil'),'casa':(3.3,3.0,3.4,1.4,1.5,(52,20),2,'marco'),'casona':(3.7,3.2,3.2,1.2,1.9,(20,8),2,'balcon marco cornisa'),'apto50':(3.7,3.0,3.1,1.7,1.6,(52,14),2,'faja pretil')})
 LEJ.update({'balcon':(54,6,4),'balconvid':(25,4,4),'balconlad':(54,6,4),'corrido':(54,6,4),'casa':(24,3,2),'casona':(24,3,2),'apto50':(49,4,8)})
 def tipo(e,h,rn):
-    if h<5.2:L=['casa']*5+['casona']*2+['racional']
-    elif h<11.5:L=['casa']*5+['casona']*4+['racional']*2+['apto50']
+    ar=e.get('area',150)
+    if h<5.2:L=['casa']*6+['casona']*3+['racional','eclectico']
+    elif h<11.5:L=['casa']*5+['casona']*4+['racional']*2+['apto50']+['eclectico']*2+['quinta']*(4 if ar>170 else 1)
     elif h<21:L=['apto50']*4+['deco']*2+['ladrillo']+['balcon']*2+['balconlad']+['racional']
     else:L=['balcon']*7+['balconlad']*3+['corrido']*3+['balconvid']*3+['apto50']*2+['deco']
     return L[rn.integers(len(L))]
 exec(compile(open(AQ+'/hitos_poc.py').read(),'hitos_poc.py','exec'));exec(compile(open(AQ+'/hitos_este.py').read(),'hitos_este.py','exec'))
+exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'))
 nf=0;ntej=0;FREN=[];MEDI=[]
 for i in I:
     g,t=cuer[i];e=ED[g]
@@ -52,7 +54,7 @@ for i in I:
         continue
     y0,y1=W[i][0],W[i][1];z=e['zona'];p=P[i].simplify(.15 if z=='B' else .6)
     if p.geom_type!='Polygon' or p.area<4 or y1-y0<.6:continue
-    p=orient(p);rn=np.random.default_rng(zlib.crc32(str(g).encode()));x,_,zz=e['posicion_local'];base=t=='base';h=e['altura_modelo_m'];tp=tipo(e,h,rn);c=(PCA if tp in('casa','casona') else PAL)[rn.integers(12 if tp not in('casa','casona') else 10)];DES=int(rn.integers(3))
+    p=orient(p);rn=np.random.default_rng(zlib.crc32(str(g).encode()));x,_,zz=e['posicion_local'];base=t=='base';h=e['altura_modelo_m'];e['area']=p.area;tp=material(tipo(e,h,rn),rn);c=color_de(tp,rn) if tp in CASAS or tp=='eclectico' or h<11.5 and rn.random()<.5 else PAL[rn.integers(12)];DES=int(rn.integers(3))
     if TIPO[tp][6]==4:c=(238,226,214)
     c=osc(c,rn.uniform(.9,1.02));stats[tp]+=base;ysb=e['su'] if z=='C' else min(suelo(*k) for k in p.exterior.coords[:-1]);bajo=y0-.4 if base else y0;co=list(p.exterior.coords)
     if z=='C': # fondo: una sola versión liviana
@@ -79,9 +81,9 @@ for i in I:
         ys=suelo(m[0],m[2]) if base else y0;yb=max(bajo,v)
         if calle and y1-ys>2.4:
             nf+=1;lod=0;fachada(C,bajo,y1,ys,tp,c,rn,'C' if calle=='-' else z,calle,base)
-            if lejos and tp not in('casa','casona'):pretil(C,y1,c,ph,False,z)
+            if lejos and tp not in CASAS:pretil(C,y1,c,ph,False,z)
             lod=1;lejana(C,bajo,y1,ys,tp,c);lod=0
-            if base:frentes.append((L,C,ys,calle))
+            if base and calle!='-':frentes.append((L,C,ys,y1))
             if calle!='-':FREN.append((a,b,ys,y1,calle,i))
             pt=Point(C.p(L/2,0,1)[::2])
             if base and calle!='-' and any(k in calle for k in NEON) and y1-ys>9 and L>4 and rn.random()<.35 and circ.distance(pt)>11.5 and all(np.hypot(pt.x-u[1],pt.y-u[3])>18 for u in CART):
@@ -105,6 +107,8 @@ for i in I:
             except Exception:techo(p,y1,rc)
         else:techo(p,y1,rc)
     lod=0;ntej+=te_
+    if base and p.distance(circ)>14 and h<11.5 and p.area<520 and tp not in('apto50','balcon'):casa_frente(frentes,tp,rn,c,p.area,i)
+    if te_ and lejos and rn.random()<.45:chimenea(p,y1,d_*.55,rn)
     if lejos and not te_ and p.area>60:
         a=np.arctan2(co[1][1]-co[0][1],co[1][0]-co[0][0]);ok=p.buffer(-2)
         if ok.is_empty:continue
@@ -121,10 +125,64 @@ for i in I:
 lod=0;print('tramos partidos',TR[0]);print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC,'tejados',ntej)
 sueltos_poc();puertito()
 lod=0
+# frentes de las casas: en el borde de la manzana, sólo donde atrás hay una casa retirada; se abre en los garajes
+me=STRtree(ENTRADAS);ncer=0;EXC=PER.buffer(-2)
+for M_ in [p for f in capa('cb_v_sig_manzanas_materializadas') for p in polis(f['geometry']) if p.intersects(PER)]:
+    r=Polygon(M_.exterior).buffer(-.35);
+    for an_ in ([r] if r.geom_type=='Polygon' else list(r.geoms)):
+        if an_.is_empty:continue
+        l=an_.exterior;n=int(l.length);tra=[];act=None;cw=1 if an_.exterior.is_ccw else -1
+        for s in range(n+1):
+            a,b=l.interpolate(s),l.interpolate(min(l.length,s+.5));d=np.hypot(b.x-a.x,b.y-a.y) or 1;nx,nz=-(b.y-a.y)/d*cw,(b.x-a.x)/d*cw;ok=s<n and EXC.contains(a) and not len(tr.query(a,predicate='dwithin',distance=1.1)) and not SU['cal'].contains(a) and not SU['pas'].contains(a) and circ.distance(a)>11.3;gi=None
+            if ok:
+                js=tr.query(LineString([(a.x,a.y),(a.x+nx*9,a.y+nz*9)]),predicate='intersects')
+                if len(js):
+                    j=min(js,key=lambda j:P[I[j]].distance(a));gi=I[j];ok=W[gi][1]-suelo(a.x,a.y)<11.5 and cuer[gi][0] not in H_ and P[gi].area<700
+                else:ok=False
+            if ok and act and act[1]==gi:act[2]=s
+            else:
+                if act and act[2]-act[0]>2.2:tra.append(act)
+                act=[s,gi,s] if ok else None
+        for s0,gi,s1 in tra:
+            g_=LineString([l.interpolate(k).coords[0] for k in np.arange(s0,s1+.1,1.)]).simplify(.12);js=me.query(g_,predicate='dwithin',distance=2)
+            if len(js):g_=g_.difference(unary_union([ENTRADAS[j].buffer(1.75) for j in js]))
+            rn=np.random.default_rng(zlib.crc32(str(cuer[gi][0]).encode())+5);u=rn.random()
+            if u>.88:continue
+            cm=color_casa(rn);cm=osc(cm,.95);prof=P[gi].distance(g_)
+            for t in (g_.geoms if hasattr(g_,'geoms') else [g_]):
+                if t.geom_type!='LineString' or t.length<1.6:continue
+                k=max(1,round(t.length/5.5));qs=[t.interpolate(t.length*f/k).coords[0] for f in range(k+1)];por=int(rn.integers(k)) if k>2 else -1
+                for f,(c0,c1) in enumerate(zip(qs,qs[1:])):
+                    if f==por:c1=(c0[0]+(c1[0]-c0[0])*.72,c0[1]+(c1[1]-c0[1])*.72) # portón de entrada abierto
+                    sec='0v%d_%d'%(int(c0[0]//130),int(c0[1]//170));cerco(c0,c1,u/.88,cm,prof>5);ncer+=1
+                    if prof>1.6: # cantero de césped
+                        L_=np.hypot(c1[0]-c0[0],c1[1]-c0[1]);m_=((c0[0]+c1[0])/2,(c0[1]+c1[1])/2);nx,nz=-(c1[1]-c0[1])/L_*cw,(c1[0]-c0[0])/L_*cw;h_=min(prof-.25,3.6)
+                        V=[c0,c1,(c1[0]+nx*h_,c1[1]+nz*h_),(c0[0]+nx*h_,c0[1]+nz*h_)]
+                        if not any(Polygon(V).intersects(P[I[j]]) for j in tr.query(Polygon(V))) and not any(ENTRADAS[j].distance(Point(m_))<2 for j in js):
+                            for lod in(0,1):q(*[(x,suelo(x,z)+.17,z) for x,z in V],2,(92,132,66))
+                            lod=0
+                            if rn.random()<.6:
+                                x,z=m_[0]+nx*1.1,m_[1]+nz*1.1;y=suelo(x,z);s_=rn.uniform(.5,.95)
+                                for a_ in(0,1.57):q((x-np.cos(a_)*s_,y-.1,z-np.sin(a_)*s_),(x+np.cos(a_)*s_,y-.1,z+np.sin(a_)*s_),(x+np.cos(a_)*s_,y+s_*1.5,z+np.sin(a_)*s_),(x-np.cos(a_)*s_,y+s_*1.5,z-np.sin(a_)*s_),56,(215,250,170))
+lod=0;print('casas',dict(CUENTA),'cercos',ncer)
+# alumbrado de las calles interiores (la rambla ya tiene el suyo)
+LUZ=[];tlu=collections.defaultdict(list);_mu=lambda x,z:len(tr.query(Point(x,z),predicate='dwithin',distance=.9))>0
+for n_,l in zip(nom,ejes):
+    if 'RBLA' in n_ or 'RAMBLA' in n_:continue
+    for j_,s in enumerate(np.arange(14,l.length-6,30)):
+        p0,p1=l.interpolate(s-.5),l.interpolate(s+.5);dx,dz=p1.x-p0.x,p1.y-p0.y
+        if not PER.contains(p0):continue
+        sg=1 if j_%2 else -1;o=next((k for k in np.arange(2.5,15,.5) if SU['ace'].contains(Point(p0.x-dz*sg*k,p0.y+dx*sg*k))),None)
+        if o is None:continue
+        o+=.6;x,z=p0.x-dz*sg*o,p0.y+dx*sg*o;pt=Point(x,z);ke=(int(x//15),int(z//15))
+        if _mu(x,z) or SU['cal'].contains(pt) or SU['playa'].distance(pt)<25 or any(ENTRADAS[j].distance(pt)<1.9 for j in me.query(pt,predicate='dwithin',distance=2)) or circ.distance(pt)<11.5 and alto_pista(pt)<suelo(x,z)+11.8 or any(np.hypot(x-a,z-b)<14 for i_ in(-1,0,1) for k_ in(-1,0,1) for a,b in tlu[ke[0]+i_,ke[1]+k_]):continue
+        tlu[ke].append((x,z));sec='1v%d_%d'%(int(x//130),int(z//170));columna_luz(x,z,dz*sg,-dx*sg);LUZ.append((x,z))
+lod=0;print('columnas de luz',len(LUZ))
 # arbolado de vereda con especie y altura censadas
 narb=0;muro=lambda x,z,r=.5:len(tr.query(Point(x,z),predicate='dwithin',distance=r))>0;ARB=[]
 for x,z,h,n in SU['arb']:
     pt=Point(x,z)
+    if any(ENTRADAS[j].distance(pt)<1.7 for j in me.query(pt,predicate='dwithin',distance=2)) or any(np.hypot(x-a,z-b)<1.6 for a,b in tlu[int(x//15),int(z//15)]):continue
     if not SU['tierra'].contains(pt) or muro(x,z,.6) or SU['cal'].contains(pt) and SU['ace'].distance(pt)>.6:continue
     y=suelo(x,z);h=min(max(h,3.2),13.5);dc=circ.distance(pt)
     if dc<13:h=min(h,(alto_pista(pt)-3.6-y)/1.12)
@@ -173,5 +231,6 @@ for (k,ld),(p,u,c) in sorted(G.items()):
     if not p:continue
     p=np.array(p,float).reshape(-1,3);u=np.clip(np.array(u),0,1);c=np.clip(np.array(c),0,255).astype('u1').reshape(-1,3);n=len(p)//4;ix=(np.arange(n)[:,None]*4+[0,1,2,0,2,3]).reshape(-1,3);V=p[ix];ar=np.linalg.norm(np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]),axis=1);ix=ix[ar>1e-4]
     assert np.isfinite(p).all();tri[ld]+=len(ix);out.append((int(k[0]),k[1:],ld,p,np.round(u.reshape(-1,2)*65535).astype('u2'),c,ix))
-pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA+TOR_MU),open(AQ+'/gen.pkl','wb'))
+_t=STRtree([Polygon(w[2]).buffer(.25) for w in CERCOS+PORCHES]);_n=len(LIN);LIN=[l for l in LIN if not len(_t.query(LineString([l[:2],l[2:4]]),predicate='intersects'))];print('peatones que pasaban por cercos',_n-len(LIN))
+pickle.dump(dict(out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA+TOR_MU+CERCOS+PORCHES),open(AQ+'/gen.pkl','wb'))
 print('segundos',round(time.time()-T0),'fachadas',nf,'tri LOD0/1',tri,'mallas',len(out),'carteles',len(CART),'rutas',len(RUT),'lineas',len(LIN),dict(stats))
