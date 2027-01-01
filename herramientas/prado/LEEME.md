@@ -17,3 +17,9 @@ Orden: `extraer.py` y `hitos_zip.py` (leen el modelo de Fernando) → `alturas.p
 ## Torres jardín
 - `torres_pra.py`: Rosedal, Miguelete, Invernadero y Monte (198 a 231 m). `SIT` fija las manzanas; `sitios` lista las casas que dejan lugar. Cada torre es una función; se pueden retocar sin repetir `gen_pra.py`: alcanza con `torres_pra.py` y `pack_pra.py`.
 - Zonas del paquete: 16 cascadas (agua animada) y 17 vidrio.
+
+## Retiros y fondo norte (IDE, sin la Intendencia)
+- `filas.py <hojas>` baja la superficie de 10 cm a 50 cm pidiendo una fila de cada cinco (1 minuto por hoja); `orto.py <hojas>` baja la ortofoto en color. Van en `DATOS_PRADO/ide/`, junto con el terreno de K29D3M4, M5 y M6 (`*_MDT.npz`). Hojas: K29D2P3, P6, P9, K29D3M4 a M9 y K29D3O1 a O9.
+- `retiros.py` → `retiros.pkl`: cuerpos y retiros de cada edificio. La altura general sigue siendo la del modelo de Fernando; si la IDE no coincide, el edificio queda como estaba. `verde.pkl` separa árboles de techos (ajustado en Tres Cruces, donde hay infrarrojo).
+- `fondo_ide.py` → `fondo_ide.pkl`: ciudad de fondo al norte, sobre el parcelario de Catastro (`PARCELARIO`).
+- Orden: `alturas.py` → `suelo.py` → `hitos_pra.py` → `retiros.py` y `fondo_ide.py` → `gen_pra.py` → `torres_pra.py` → `pack_pra.py`.

@@ -30,7 +30,11 @@ def raster(fs,paso=1):
     for f in fs:
         d=rasterio.open(f);a=d.read(1)[paso//2::paso,paso//2::paso];q=D();q.bounds=d.bounds;q.res=(d.res[0]*paso,d.res[1]*paso);R.D.append((q,a.copy()))
     return R
-MDT=lambda:raster(sorted(glob.glob(B+'mdt_*.tif')))
+def MDT(): # hojas de 1 m; las del borde norte vienen reducidas en ide/*_MDT.npz
+    R=raster(sorted(glob.glob(B+'mdt_*.tif')))
+    for f in sorted(glob.glob(os.environ.get('IDE_PRADO',B+'ide/')+'*_MDT.npz')):
+        d=np.load(f);a=d['A'];q=type('D',(),{})();r=float(d['res']);l,t=float(d['l']),float(d['t']);q.res=(r,r);q.bounds=rasterio.coords.BoundingBox(l,t-r*a.shape[0],l+r*a.shape[1],t);R.D.append((q,a))
+    return R
 
 # al norte de z=-1250 las capas de la Intendencia bajadas se cortan: huellas, veredas y ejes salen del modelo de Fernando
 import pyproj;_TR=pyproj.Transformer.from_crs(4326,32721,always_xy=True);NORTE_Z=-1250

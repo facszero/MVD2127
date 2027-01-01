@@ -8,7 +8,7 @@ def cdt(p): # huellas con vértices casi alineados: se limpian y, si no hay caso
         try:return _cdt(g)
         except Exception:pass
     return GeometryCollection()
-T0=time.time();NUC=os.environ.get('NUCLEO',os.path.join(AQ,'..','barrio'));SU=pickle.load(open(AQ+'/suelo.pkl','rb'));AL=pickle.load(open(AQ+'/alturas.pkl','rb'));HZ=pickle.load(open(AQ+'/hitos.pkl','rb'));FL=SU['FL'];gX,gZ,gNX,gNZ=SU['g'];TZ=np.load(AQ+'/traza.npy')
+T0=time.time();NUC=os.environ.get('NUCLEO',os.path.join(AQ,'..','barrio'));SU=pickle.load(open(AQ+'/suelo.pkl','rb'));AL=pickle.load(open(AQ+'/alturas.pkl','rb'));RE_=pickle.load(open(AQ+'/retiros.pkl','rb'));FI_=pickle.load(open(AQ+'/fondo_ide.pkl','rb'));AL+=FI_['ed'];HZ=pickle.load(open(AQ+'/hitos.pkl','rb'));FL=SU['FL'];gX,gZ,gNX,gNZ=SU['g'];TZ=np.load(AQ+'/traza.npy')
 def suelo(x,z):
     u=min(max((x-gX)/4,0),gNX-1.001);v=min(max((z-gZ)/4,0),gNZ-1.001);i,j=int(u),int(v);a,b=u-i,v-j
     return float((FL[j,i]*(1-a)+FL[j,i+1]*a)*(1-b)+(FL[j+1,i]*(1-a)+FL[j+1,i+1]*a)*b)
@@ -28,8 +28,12 @@ for g,p,su,smin,cu,det in AL:
     elif enp and p.area<320:y_=min(y_,7.)
     elif p.area<45:y_=min(y_,6.)
     elif p.area<90:y_=min(y_,9.5)
-    cu=[(cu[0][0],su+y_)]
-    W.append([smin-.5,cu[0][1],p]);cuer[len(W)-1]=(g,'base');c_=p.representative_point();ED[g]=dict(gid=g,nombre=None,zona='B' if det else 'C',posicion_local=[c_.x,su,c_.y],altura_modelo_m=cu[0][1]-su,su=su)
+    cu=[(cu[0][0],su+y_)];rt=RE_.get(g) if not enp and p.area>=90 and det else None
+    if rt: # cuerpos medidos: la base y lo que sobresale
+        tp_=max(a[1] for a in rt);cu=[(cu[0][0],su+rt[0][1])]+[(a,su+b) for a,b in rt[1:]];y_=tp_
+    W.append([smin-.5,cu[0][1],p]);cuer[len(W)-1]=(g,'base');c_=p.representative_point();ED[g]=dict(gid=g,nombre=None,zona='B' if det else 'C',posicion_local=[c_.x,su,c_.y],altura_modelo_m=y_ if rt else cu[0][1]-su,su=su)
+    for k_,(a_,b_) in enumerate(cu[1:],1):
+        ab=[c[1] for c in cu[:k_] if c[0].buffer(.3).contains(a_.representative_point()) and c[1]<b_-.5];W.append([max(ab) if ab else cu[0][1],b_,a_]);cuer[len(W)-1]=(g,'retiro')
 P=[orient(Polygon(w[2].exterior)) for w in W];I=[i for i in cuer if P[i].area>1];tr=STRtree([P[i] for i in I])
 exec(compile(open(os.path.join(NUC,'nucleo.py')).read(),'nucleo.py','exec'));exec(compile(open(os.path.join(NUC,'hitos.py')).read(),'hitos.py','exec'));H_.clear()
 MU_=[Polygon(m[2]).buffer(0) for m in HZ['MU']];tm_=STRtree(MU_)
@@ -53,12 +57,13 @@ nf=0;ntej=0;FREN=[];MEDI=[]
 for i in I:
     g,t=cuer[i];e=ED[g];y0,y1=W[i][0],W[i][1];z=e['zona'];p=P[i].simplify(.15 if z=='B' else .6)
     if p.geom_type!='Polygon' or p.area<6 or y1-y0<.6:continue
-    p=orient(p);rn=np.random.default_rng(zlib.crc32(str(g).encode()));x,_,zz=e['posicion_local'];base=True;h=e['altura_modelo_m'];pm0=Point(x,zz)
+    p=orient(p);rn=np.random.default_rng(zlib.crc32(str(g).encode()));x,_,zz=e['posicion_local'];base=t=='base';h=e['altura_modelo_m'];pm0=Point(x,zz)
     if z=='B' and circ.distance(p)<9.7 and y1>alto_pista(pm0)-3:y1=W[i][1]=min(y1,alto_pista(pm0)-3.4)
+    if y1-y0<.6:continue
     js=te.query(pm0,predicate='dwithin',distance=28);av=len(js) and any('AGRACIADA' in nom[j] or 'MILLAN' in nom[j] for j in js);tp=material(tipo(h,rn,av,p.area),rn);c=color_de(tp,rn) if tp in CASAS or tp in('eclectico','patricia') or h<11.5 and rn.random()<.5 else PAL[rn.integers(10)];DES=int(rn.integers(3))
     frentes=[]
     if TIPO[tp][6]==4:c=(238,226,214)
-    c=osc(c,rn.uniform(.86,1.0));stats[tp]+=1;ysb=e['su'] if z=='C' else min(suelo(*k) for k in p.exterior.coords[:-1]);bajo=y0-.4;co=list(p.exterior.coords)
+    c=osc(c,rn.uniform(.86,1.0));stats[tp]+=base;ysb=e['su'] if z=='C' else min(suelo(*k) for k in p.exterior.coords[:-1]);bajo=y0-.4 if base else y0;co=list(p.exterior.coords)
     if z=='C': # fondo: una sola versión liviana
         d_=PER.distance(pm0);sec='2v%d_%d'%(int(x//390),int(zz//390));lod=0
         for a,b in zip(co,co[1:]):
@@ -73,21 +78,23 @@ for i in I:
     for a,b,v in tramos(co,i,y1,bajo):
         C=Cara(a,b);m=C.p(C.L/2,0,.45);pm=Point(m[0],m[2])
         if v>=y1-.15:continue
-        L=C.L;libre=v<-90;calle=None
+        L=C.L;libre=v<-90 or (not base and v<=y0+.3);calle=None
         if libre and L>1.6:
             ray=LineString([(m[0],m[2]),(m[0]+C.n[0]*4,m[2]+C.n[1]*4)])
             if not any(I[j]!=i and W[I[j]][1]>y0+1.5 for j in tr.query(ray,predicate='intersects')):
                 js=te.query(pm,predicate='dwithin',distance=34)
                 if len(js):calle=nom[min(js,key=lambda j:ejes[j].distance(pm))]
                 elif hf>9 and L>3.2 or L>3 and len(te.query(pm,predicate='dwithin',distance=80)) or not len(te.query(pm,predicate='dwithin',distance=80)):calle='-'
-        ys=suelo(m[0],m[2]);yb=max(bajo,v)
+        ys=suelo(m[0],m[2]) if base else y0;yb=max(bajo,v)
         if calle and y1-ys>2.2:
-            nf+=1;lod=0;fachada(C,bajo,y1,ys,tp,c,rn,'C' if calle=='-' else z,calle,True)
+            nf+=1;lod=0;fachada(C,bajo,y1,ys,tp,c,rn,'C' if calle=='-' else z,calle,base)
             if lejos and tp not in('casa','casona','casaL','casonaL','casaP'):pretil(C,y1,c,.45 if hf<8 else .75,tp=='quinta' and lejos,z)
             lod=1;lejana(C,bajo,y1,ys,tp,c);lod=0
-            if calle!='-':FREN.append((a,b,ys,y1,calle,i));frentes.append((L,C,ys,y1))
+            if calle!='-':
+                FREN.append((a,b,ys,y1,calle,i))
+                if base:frentes.append((L,C,ys,y1))
             pt=Point(C.p(L/2,0,1)[::2])
-            if calle!='-' and any(k in calle for k in NEON) and y1-ys>5 and L>4 and rn.random()<.55 and circ.distance(pt)>11.5 and all(np.hypot(pt.x-u[1],pt.y-u[3])>15 for u in CART):
+            if base and calle!='-' and any(k in calle for k in NEON) and y1-ys>5 and L>4 and rn.random()<.55 and circ.distance(pt)>11.5 and all(np.hypot(pt.x-u[1],pt.y-u[3])>15 for u in CART):
                 al=min(5.5,(y1-ys)*.55);k=C.p(L*.12 if rn.random()<.5 else L*.88,0,.35+al*.16);CART.append(('V',k[0],ys+3.4+al/2,k[2],al,float(np.arctan2(C.r[0],C.r[1])),int(rn.integers(8))))
         else:
             mc=osc(c if rn.random()<.6 else hx('c9c2b4'),rn.uniform(.8,.97))
@@ -105,7 +112,7 @@ for i in I:
             C=Cara(a,b)
             if C.L>1:C.r4(0,C.L,bajo,y1,2 if hf<11 else 54,osc(c,.86) if hf<11 else c)
         sec=sv;lod=0
-    te_=hf<10.5 and 40<p.area<460 and len(co)<=11 and p.area/p.convex_hull.area>.8 and rn.random()<(.72 if tp in CASAS else .25)
+    te_=base and not any(cuer[j]==(g,'retiro') for j in range(i+1,min(i+6,len(W))) if j in cuer) and hf<10.5 and 40<p.area<460 and len(co)<=11 and p.area/p.convex_hull.area>.8 and rn.random()<(.72 if tp in CASAS else .25)
     rc=[hx('b9b2a8'),hx('a9a6a0'),hx('a5654c'),hx('c6c1b8'),hx('99958e')][rn.integers(5)];d_=min(3.4,p.area/p.length*.95);ct=osc(hx('b5583a') if rn.random()<.75 else hx('6f6a66'),rn.uniform(.85,1.05))
     if te_ and not lejos and y1+d_*.55>alto_pista(pm0)-2.6:te_=False
     if p.area>34:
@@ -119,7 +126,7 @@ for i in I:
             except Exception:techo(p,y1,rc)
         else:techo(p,y1,rc)
     lod=0;ntej+=te_
-    if lejos and hf<11.5 and 38<p.area<520 and tp!='apto50':casa_frente(frentes,tp,rn,c,p.area,i)
+    if base and lejos and hf<11.5 and 38<p.area<520 and tp!='apto50':casa_frente(frentes,tp,rn,c,p.area,i)
     if len(LEJANO)%700==0 and p.area>34:compactar()
     if te_ and lejos and rn.random()<.5: # chimenea
         k=p.representative_point();cubo(k.x+rn.uniform(-1,1),k.y+rn.uniform(-1,1),0,.7,.7,y1,y1+d_*.6+1.1,4,(225,205,190))
@@ -248,6 +255,12 @@ for x,z,h in SU['arb']:
         if not lod:
             for yy in((.6,.8) if h<9 else ()):s=r*(.95 if yy<.75 else .65);yc=y+h*yy;q((x-s,yc,z-s),(x+s,yc-.3,z-s),(x+s,yc+.3,z+s),(x-s,yc,z+s),56,tuple(min(255,int(235*t)) for t in T_))
     if h>6:GRU.append((y-1,y+3,[(x-.46,z-.46),(x+.46,z-.46),(x+.46,z+.46),(x-.46,z+.46)]))
+nfo=0
+for x,z,h in FI_['arb']: # arbolado del fondo norte, medido en la superficie de la IDE
+    if PER.distance(Point(x,z))<61 or muro(x,z,.6):continue
+    nfo+=1;lod=0;sec='2v%d_%d'%(int(x//390),int(z//390));y=suelo(x,z);h=max(h,3.6);r=h*.36;rn=np.random.default_rng(abs(int(x*7+z*131)));g_=int(rn.uniform(195,245));a=rn.random()*3
+    for k in(0,1.57):dx,dz=np.cos(a+k),np.sin(a+k);q((x-dx*r,y+h*.12,z-dz*r),(x+dx*r,y+h*.12,z+dz*r),(x+dx*r,y+h,z+dz*r),(x-dx*r,y+h,z-dz*r),56,(int(g_*.85),g_,int(g_*.68)))
+print('arboles de fondo',nfo)
 lod=0;print('arboles',narb,'troncos que chocan',len(GRU))
 # accesos al viaducto: rampa de asfalto con cordón a cada lado
 import puente
