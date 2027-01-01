@@ -4,11 +4,11 @@
 import os,pickle,numpy as np,cv2
 from scipy import ndimage as nd
 AQ=os.path.dirname(os.path.abspath(__file__));REF=os.environ.get('LAMINAS','/home/claude/datos/tcr/laminas');PM=96;SS=2;R=PM*SS
-IM={k:cv2.imread(f'{REF}/{k}.png')[:,:,::-1].astype(np.float32) for k in 'NSWE'}
-CR={'N':((40,740,1440),(750/1700,750/1700,732/1700),210),'W':((0,720,1440),(732/1700,)*3,40),'E':((0,720,1440),(732/1700,)*3,260)};CR['S']=CR['N']
+IM={k:cv2.imread(f'{REF}/{k}.png')[:,:,::-1].astype(np.float32) for k in 'NSWEFG' if os.path.exists(f'{REF}/{k}.png')}
+CR={'N':((40,740,1440),(750/1700,750/1700,732/1700),210),'W':((0,720,1440),(732/1700,)*3,40),'E':((0,720,1440),(732/1700,)*3,260)};CR['S']=CR['N'];CR['F']=((0,720,1440),(732/1700,)*3,260);CR['G']=((0,720,1440),(732/1700,)*3,180) # F0 arranca en y=40
 def ori(c,X,Y): # recorte numerado, u 'o' para los píxeles de la lámina entera
     if c[1]=='o':return X,Y
-    o,k,y=CR[c[0]];i=int(c[1]);return o[i]+k[i]*X,y+k[i]*Y
+    o,k,y=CR[c[0]];i=int(c[1]);y=40 if c=='F0' else y;return o[i]+k[i]*X,y+k[i]*Y
 RG=np.random.default_rng(23)
 def ruido(h,w,e,s=0):
     a=np.random.default_rng(s).normal(size=(max(2,int(h/e)+2),max(2,int(w/e)+2))).astype(np.float32);return cv2.resize(a,(w,h),interpolation=cv2.INTER_CUBIC)
@@ -351,17 +351,31 @@ def atlas(FS,nom,lisos=LISOS,esc=1.):
     for g in FS:S.append((g(),L[-1]))
     for a in lisos:S.append((liso(*a),L[-1]))
     for g in(vereda,corteza,tierra,blanco):S.append((g(),L[-1]))
+    if esc!=1:S=[(tuple(cv2.resize(k,(max(4,int(k.shape[1]*esc*getattr(f,'esc',1))),max(4,int(k.shape[0]*esc*getattr(f,'esc',1)))),interpolation=cv2.INTER_AREA) for k in t),f) for t,f in S]
     S=[((tuple(cv2.resize(k,(4080,k.shape[0]),interpolation=cv2.INTER_AREA) for k in t) if t[0].shape[1]>4080 else t),f) for t,f in S] # un muro más largo que el atlas se comprime a lo ancho
-    A=4096;od=sorted(range(len(S)),key=lambda i:-S[i][0][0].shape[0]);P=6;M={};EST=[] # estantes: cada pieza va al primero donde entra
-    for i in od:
-        h,w=S[i][0][0].shape[:2]
-        for e in EST:
-            if e[2]+w+2*P<=A and h+2*P<=e[1]:break
-        else:e=[sum(k[1] for k in EST),h+2*P,0];EST.append(e)
-        M[i]=(e[2]+P,e[0]+P);e[2]+=w+2*P
+    A=4096;P=6;M={}
+    if esc==1:
+        od=sorted(range(len(S)),key=lambda i:-S[i][0][0].shape[0]);EST=[] # estantes: cada pieza va al primero donde entra
+        for i in od:
+            h,w=S[i][0][0].shape[:2]
+            for e in EST:
+                if e[2]+w+2*P<=A and h+2*P<=e[1]:break
+            else:e=[sum(k[1] for k in EST),h+2*P,0];EST.append(e)
+            M[i]=(e[2]+P,e[0]+P);e[2]+=w+2*P
+    else: # rectángulos libres: aprovecha el hueco al costado de las piezas altas
+        EST=[[0,0]];LI=[(0,0,A,A)]
+        for i in sorted(range(len(S)),key=lambda i:-max(S[i][0][0].shape[0]*1.6,S[i][0][0].shape[1])):
+            h,w=[k+2*P for k in S[i][0][0].shape[:2]];c=[(y+h,x,y) for x,y,a,b in LI if a>=w and b>=h];assert c,('no entra',S[i][1].nom,w,h);_,x,y=min(c);M[i]=(x+P,y+P);EST[0][1]=max(EST[0][1],y+h);N_=[]
+            for a,b,c_,d in LI:
+                if x>=a+c_ or x+w<=a or y>=b+d or y+h<=b:N_.append((a,b,c_,d));continue
+                if x>a:N_.append((a,b,x-a,d))
+                if x+w<a+c_:N_.append((x+w,b,a+c_-x-w,d))
+                if y>b:N_.append((a,b,c_,y-b))
+                if y+h<b+d:N_.append((a,y+h,c_,b+d-y-h))
+            LI=[q for k,q in enumerate(N_) if not any(k!=m and q[0]>=o[0] and q[1]>=o[1] and q[0]+q[2]<=o[0]+o[2] and q[1]+q[3]<=o[1]+o[3] and (q!=o or k>m) for m,o in enumerate(N_))]
     AL_=sum(k[1] for k in EST);print(nom,'alto usado',AL_);assert AL_<=A;AH=int(np.ceil(AL_/256)*256);C=np.full((AH,A,3),128,'u1');N=np.full((AH,A,3),(128,128,255),'u1');E_=np.zeros((AH,A),np.float32);out={}
     for i,(x,y) in M.items():
-        (c,n,e),f=S[i];h,w=c.shape[:2];s_=slice(y-P,y+h+P),slice(x-P,x+w+P);p=((P,P),(P,P));C[s_]=np.pad(c,(*p,(0,0)),'edge');N[s_]=np.pad(n,(*p,(0,0)),'edge');E_[s_]=np.pad(e,p,'edge');out[f.nom]=dict(W=f.W,H=f.H,uv=(x/A,y/AH,w/A,h/AH),hue=f.hue,caj=f.caj,**{k:getattr(f,k) for k in('reja','bow','bal','aire','porche','sil') if hasattr(f,k)})
+        (c,n,e),f=S[i];h,w=c.shape[:2];s_=slice(y-P,y+h+P),slice(x-P,x+w+P);p=((P,P),(P,P));C[s_]=np.pad(c,(*p,(0,0)),'edge');N[s_]=np.pad(n,(*p,(0,0)),'edge');E_[s_]=np.pad(e,p,'edge');out[f.nom]=dict(W=f.W,H=f.H,uv=(x/A,y/AH,w/A,h/AH),hue=f.hue,caj=f.caj,**{k:getattr(f,k) for k in('reja','bow','bal','aire','porche','sil','bal2','toldo','marcos') if hasattr(f,k)})
     from PIL import Image
     a=(255*(1-.7*E_)).astype('u1');Image.fromarray(np.dstack([C,a])).save(AQ+f'/nic/color{nom}.png');Image.fromarray(N).save(AQ+f'/nic/normal{nom}.png');pickle.dump(out,open(AQ+f'/nic/datos{nom}.pkl','wb'));print('atlas',A,AH)
 if __name__=='__main__':atlas((n1,n2,n3,n4,n5,n6,n7,n8,n9,n10,s1,s1b,s2,s3,s4,s5,s6,s7,s8,s9,s9b,s9m),'')

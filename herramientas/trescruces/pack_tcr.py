@@ -40,8 +40,8 @@ def guardar(n,buf,**k):
     b=gzip.compress(np.concatenate(buf).tobytes(),9,mtime=0);f='/mapa/tcr'+n+'.json';json.dump({'v':1,**k,'b':base64.b64encode(b).decode()},open(OUT+f,'w'),separators=(',',':'));print(f,'MB',round(os.path.getsize(OUT+f)/1e6,2),'mallas',len(k['meta']),'tri',sum(m[4] for m in k['meta'])//3)
 from PIL import Image
 # atlas de Nicaragua y de Acevedo Díaz: un color por calle y los relieves apilados a media resolución en un solo archivo
-Image.open(AQ+'/nic/color.png').save(OUT+'/mapa/tcr_nic.webp',quality=90,method=6,exact=True);Image.open(AQ+'/nic/color2.png').save(OUT+'/mapa/tcr_ace.webp',quality=88,method=6,exact=True)
-_r=[Image.open(AQ+f'/nic/normal{k}.png').convert('RGB') for k in('','2')];_r=[k.resize((k.width//2,k.height//2),Image.LANCZOS) for k in _r];_s=Image.new('RGB',(2048,sum(k.height for k in _r)));_s.paste(_r[0],(0,0));_s.paste(_r[1],(0,_r[0].height));_s.save(OUT+'/mapa/tcr_nicn.webp',quality=86,method=6)
+Image.open(AQ+'/nic/color.png').save(OUT+'/mapa/tcr_nic.webp',quality=90,method=6,exact=True);Image.open(AQ+'/nic/color2.png').save(OUT+'/mapa/tcr_ace.webp',quality=88,method=6,exact=True);Image.open(AQ+'/nic/color3.png').save(OUT+'/mapa/tcr_goe.webp',quality=88,method=6,exact=True)
+_r=[Image.open(AQ+f'/nic/normal{k}.png').convert('RGB') for k in('','2','3')];_r=[k.resize((k.width//2,k.height//2),Image.LANCZOS) for k in _r];_s=Image.new('RGB',(2048,sum(k.height for k in _r)));[_s.paste(k,(0,sum(m.height for m in _r[:i]))) for i,k in enumerate(_r)];_s.save(OUT+'/mapa/tcr_nicn.webp',quality=86,method=6)
 DET=[]
 for a in sorted(k for k in BUF if k):
     M=META[a];lo=np.min([m[5] for m in M],0);hi=np.max([np.array(m[5])+m[6] for m in M],0);DET.append(['_'+a,*[round(float(v)) for v in(lo[0],lo[2],hi[0],hi[2])]]);guardar('_'+a,BUF[a],meta=M)
@@ -87,5 +87,5 @@ bx=PER.bounds;i0,i1=int((bx[0]-44-gX)//4),int((bx[2]+44-gX)//4)+1;j0,j1=int((bx[
 TIL={}
 R1=lambda L:[[round(float(x),1),round(float(z),1)] for x,z in L];bor=PER.buffer(-1.2).simplify(.5)
 bor=max(bor.geoms,key=lambda q:q.area) if hasattr(bor,'geoms') else bor;bor=Polygon(bor.exterior).simplify(.6)
-json.dump({'solo':1,'calado':[[-864.98,-231.7,-855.34,-142.2,5.5]],'vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL.get(n,n)] for a,b_,n in D['nom']],'traj':D['traj'],'salidas':D['sal']},open(OUT+'/calle/tcr.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump({'solo':1,'calado':[[-864.98,-231.7,-855.34,-142.2,5.5],[-853.2,-120.9,-842.8,-24.5,5.5]],'vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL.get(n,n)] for a,b_,n in D['nom']],'traj':D['traj'],'salidas':D['sal']},open(OUT+'/calle/tcr.json','w'),separators=(',',':'),ensure_ascii=False)
 print('muros',len(W),'borde',len(bor.exterior.coords),{f:round(os.path.getsize(OUT+'/'+f)/1e6,2) for f in('mapa/tcr2.json','calle/tcr.json','js/tcr.js')},'holos',len(H),'pista',round(L*E))

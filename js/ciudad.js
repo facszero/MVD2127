@@ -16,7 +16,7 @@ const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { prem
 export async function prepararCiudad(def) {
   if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv') ? 'cv' : M.find(m => APARTE[m]) || null); for (const k of datos.keys()) if (!M.includes(k) && (APARTE[k] || APARTE[M[0]])) datos.delete(k); /* los mapas aparte no conviven en memoria */ imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
   for (const m of M) if (!datos.has(m)) await prepararMapa(m); if (M.includes('pra')) carteles ||= await imagen('mapa/pra_carteles.webp');
-  if (M.includes('tcr')) nica ||= await Promise.all(['nic', 'ace', 'nicn'].map(k => imagen(`mapa/tcr_${k}.webp`))); // frentes de Nicaragua y de Acevedo Díaz
+  if (M.includes('tcr')) nica ||= await Promise.all(['nic', 'ace', 'goe', 'nicn'].map(k => imagen(`mapa/tcr_${k}.webp`))); // frentes de Nicaragua y de Acevedo Díaz
 }
 async function prepararMapa(m) {
   const b = 'mapa/' + m, [J, X] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json())]);
@@ -57,8 +57,8 @@ export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
   // Nicaragua y Acevedo Díaz: un atlas por calle; el canal alfa guarda qué vidrios se encienden de noche y los relieves vienen apilados en un archivo
   const calles = {}; if (M.includes('tcr')) {
-    const [A, B, R] = nica, T = (im, srgb, y = 0, h = im.height, e = 1) => { let f = im; if (e !== 1 || h !== im.height) { f = document.createElement('canvas'); f.width = im.width * e; f.height = h * e; f.getContext('2d').drawImage(im, 0, y, im.width, h, 0, 0, f.width, f.height); } const t = new THREE.Texture(f); t.flipY = false; t.anisotropy = q.sombras ? 16 : 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
-    for (const [k, im, y] of [['nic', A, 0], ['ace', B, A.height / 2]]) {
+    const [A, B, G, R] = nica, T = (im, srgb, y = 0, h = im.height, e = 1) => { let f = im; if (e !== 1 || h !== im.height) { f = document.createElement('canvas'); f.width = im.width * e; f.height = h * e; f.getContext('2d').drawImage(im, 0, y, im.width, h, 0, 0, f.width, f.height); } const t = new THREE.Texture(f); t.flipY = false; t.anisotropy = q.sombras ? 16 : 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+    for (const [k, im, y] of [['nic', A, 0], ['ace', B, A.height / 2], ['goe', G, (A.height + B.height) / 2]]) {
       const m = calles[k] = calle(new THREE.MeshStandardMaterial({ map: T(im, true, 0, im.height, q.sombras ? 1 : 0.5), normalMap: q.sombras ? T(R, false, y, im.height / 2) : null, roughness: 0.9, metalness: 0, color: dia ? '#efece6' : '#a9a5c4', vertexColors: true, side: THREE.DoubleSide }), dia ? 0.03 : 0.12, dia ? 0.05 : 0.6);
       const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat luzN=clamp((1.-diffuseColor.a)*1.5-.06,0.,1.);diffuseColor.a=1.;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.4)*luzN*(.25+diffuseColor.rgb)*${(a.noche < 0.4 ? 0 : a.noche * 1.5).toFixed(2)};`); }; m.customProgramCacheKey = () => 'nica' + a.noche;
     }

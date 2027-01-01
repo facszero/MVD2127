@@ -12,7 +12,7 @@ T0=time.time();NUC=os.environ.get('NUCLEO',os.path.join(AQ,'..','barrio'));SU=pi
 def suelo(x,z):
     u=min(max((x-gX)/4,0),gNX-1.001);v=min(max((z-gZ)/4,0),gNZ-1.001);i,j=int(u),int(v);a,b=u-i,v-j
     return float((FL[j,i]*(1-a)+FL[j,i+1]*a)*(1-b)+(FL[j+1,i]*(1-a)+FL[j+1,i+1]*a)*b)
-NIC_=open(AQ+'/nicaragua.py').read().split('#PARTE2');NAL=.17;exec(compile(NIC_[0],'nicaragua.py','exec'));ACE_=open(AQ+'/acevedo.py').read().split('#PARTE2');exec(compile(ACE_[0],'acevedo.py','exec'))
+NIC_=open(AQ+'/nicaragua.py').read().split('#PARTE2');NAL=.17;exec(compile(NIC_[0],'nicaragua.py','exec'));ACE_=open(AQ+'/acevedo.py').read().split('#PARTE2');exec(compile(ACE_[0],'acevedo.py','exec'));GOE_=open(AQ+'/goes.py').read().split('#PARTE2');exec(compile(GOE_[0],'goes.py','exec'))
 circ=LineString([(p[0],p[2]) for p in TZ]+[(TZ[0,0],TZ[0,2])]);NC=len(TZ)
 alto_pista=lambda pt:TZ[int(circ.project(pt)/circ.length*NC)%NC,1]
 ejes=[l for n,l in VIAS if l.intersects(PER.buffer(60))];nom=[n for n,l in VIAS if l.intersects(PER.buffer(60))];te=STRtree(ejes)
@@ -44,7 +44,7 @@ def tipo(e,h,rn):
     else:L=['balcon']*7+['balconlad']*3+['corrido']*3+['balconvid']*3+['apto50']*2+['deco']
     return L[rn.integers(len(L))]
 EXTRA_H=[];lib=open(os.path.join(NUC,'letras.py')).read();exec(compile(lib,'letras.py','exec'));exec(compile(open(AQ+'/hitos_tcr.py').read(),'hitos_tcr.py','exec'))
-exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'));ARB=[];exec(compile(NIC_[1],'nicaragua.py','exec'));exec(compile(ACE_[1],'acevedo.py','exec'))
+exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'));ARB=[];exec(compile(NIC_[1],'nicaragua.py','exec'));exec(compile(ACE_[1],'acevedo.py','exec'));exec(compile(GOE_[1],'goes.py','exec'))
 nf=0;ntej=0;FREN=[];MEDI=[];HOSP={900107,900113,905124,904152,906166}
 for i in I:
     g,t=cuer[i];e=ED[g]
@@ -204,7 +204,7 @@ for x,z,h,co_ in SU['arb']:
             q((x+ox-dx*s,yc-s*.95,z+oz-dz*s),(x+ox+dx*s,yc-s*.95,z+oz+dz*s),(x+ox+dx*s,yc+s*.95,z+oz+dz*s),(x+ox-dx*s,yc+s*.95,z+oz-dz*s),56,cg)
         if not lod:
             for yy in(.6,.78):s=r*(.95 if yy<.75 else .65);yc=y+h*yy;q((x-s,yc,z-s),(x+s,yc-.3,z-s),(x+s,yc+.3,z+s),(x-s,yc,z+s),56,(225,240,200))
-calle_nic();calle_ace()
+calle_nic();calle_ace();calle_goe()
 lod=0;print('arboles',narb)
 # torres 2127 en el horizonte, fuera del límite
 FUT=[];rn=np.random.default_rng(2127)
