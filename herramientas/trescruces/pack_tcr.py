@@ -38,6 +38,8 @@ import glob
 for f in glob.glob(OUT+'/mapa/tcr_*.json'):os.remove(f)
 def guardar(n,buf,**k):
     b=gzip.compress(np.concatenate(buf).tobytes(),9,mtime=0);f='/mapa/tcr'+n+'.json';json.dump({'v':1,**k,'b':base64.b64encode(b).decode()},open(OUT+f,'w'),separators=(',',':'));print(f,'MB',round(os.path.getsize(OUT+f)/1e6,2),'mallas',len(k['meta']),'tri',sum(m[4] for m in k['meta'])//3)
+from PIL import Image
+Image.open(AQ+'/nic/color.png').save(OUT+'/mapa/tcr_nic.webp',quality=90,method=6,exact=True);Image.open(AQ+'/nic/normal.png').save(OUT+'/mapa/tcr_nicn.webp',quality=82,method=6)
 DET=[]
 for a in sorted(k for k in BUF if k):
     M=META[a];lo=np.min([m[5] for m in M],0);hi=np.max([np.array(m[5])+m[6] for m in M],0);DET.append(['_'+a,*[round(float(v)) for v in(lo[0],lo[2],hi[0],hi[2])]]);guardar('_'+a,BUF[a],meta=M)

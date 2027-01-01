@@ -74,3 +74,4 @@ TRES CRUCES Y PARQUE BATLLE (mapa/tcr*.json, calle/tcr.json, js/tcr.js) · enero
 - Parcelas: "Shapes del parcelario rural y urbano", Dirección Nacional de Catastro, catalogodatos.gub.uy.
 - Calles, senderos, canchas y ubicación de monumentos: © OpenStreetMap contributors, ODbL 1.0.
 - Fachadas comunes, detalles de los emblemáticos, especies de los árboles y capa 2127: interpretación o ficción.
+- Nicaragua entre Acevedo Díaz y Duvimioso Terra (mapa/tcr_nic.webp, mapa/tcr_nicn.webp): volúmenes medidos en la superficie de la IDE; fachadas pintadas por código según dos láminas de Fernando Cañete hechas con IA. El mural y los grafitis son composiciones propias.
