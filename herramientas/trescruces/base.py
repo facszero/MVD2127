@@ -21,3 +21,5 @@ def _r(k):G=np.load(D_+'alt40.npz');return Raster(G[k],float(G['x0']),float(G['y
 MDT=lambda:_r('T')
 MDS=lambda:_r('S')
 _z=pickle.load(open(D_+'zona.pkl','rb'));PER=Polygon(loc(_z[0].exterior.coords)).simplify(1.);FON=Polygon(loc(_z[1].exterior.coords))
+_ac=lambda u,v:(-860.6025+.10706*u-.99425*v,-245.2508+.99425*u+.10706*v) # marco de Acevedo Díaz
+PER=PER.union(Polygon([_ac(-9,-3),(_ac(236,-3)),_ac(236,7),_ac(-9,7)])).buffer(.5,join_style=2).buffer(-.5,join_style=2);PER=Polygon(PER.exterior).simplify(.3) # la calle entera, de vereda a vereda, entre Nicaragua y Goes

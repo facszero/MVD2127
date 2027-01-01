@@ -145,9 +145,9 @@ if 'TR_E' not in h:h=h.replace("    for g_ in (TR_.geoms if","    global TR_E;TR
 g=open('gen_tcr.py').read()
 def una(a,b):
     global g;assert g.count(a)==1,(g.count(a),a[:80]);g=g.replace(a,b)
-una("circ=LineString([(p[0],p[2]) for p in TZ]","NIC_=open(AQ+'/nicaragua.py').read().split('#PARTE2');NAL=.17;exec(compile(NIC_[0],'nicaragua.py','exec'))\ncirc=LineString([(p[0],p[2]) for p in TZ]")
+una("circ=LineString([(p[0],p[2]) for p in TZ]","NIC_=open(AQ+'/nicaragua.py').read().split('#PARTE2');NAL=.17;exec(compile(NIC_[0],'nicaragua.py','exec'));ACE_=open(AQ+'/acevedo.py').read().split('#PARTE2');exec(compile(ACE_[0],'acevedo.py','exec'))\ncirc=LineString([(p[0],p[2]) for p in TZ]")
 una("estadio();obelisco();plazas();anden()\n","estadio();obelisco();plazas();anden()\n")
-una("exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'))","exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'));ARB=[];exec(compile(NIC_[1],'nicaragua.py','exec'))")
+una("exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'))","exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'));ARB=[];exec(compile(NIC_[1],'nicaragua.py','exec'));exec(compile(ACE_[1],'acevedo.py','exec'))")
 una("        if not PER.contains(p0):continue\n        sg=1","        if not PER.contains(p0) or NIC_Z.contains(p0):continue\n        sg=1")
-una("lod=0;print('arboles',narb)","calle_nic()\nlod=0;print('arboles',narb)")
+una("lod=0;print('arboles',narb)","calle_nic();calle_ace()\nlod=0;print('arboles',narb)")
 open('gen_tcr.py','w').write(g)

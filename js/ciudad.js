@@ -16,7 +16,7 @@ const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { prem
 export async function prepararCiudad(def) {
   if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv') ? 'cv' : M.find(m => APARTE[m]) || null); for (const k of datos.keys()) if (!M.includes(k) && (APARTE[k] || APARTE[M[0]])) datos.delete(k); /* los mapas aparte no conviven en memoria */ imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
   for (const m of M) if (!datos.has(m)) await prepararMapa(m); if (M.includes('pra')) carteles ||= await imagen('mapa/pra_carteles.webp');
-  if (M.includes('tcr')) nica ||= await Promise.all([imagen('mapa/tcr_nic.webp'), imagen('mapa/tcr_nicn.webp')]); // frentes de la calle Nicaragua
+  if (M.includes('tcr')) nica ||= await Promise.all(['nic', 'ace', 'nicn'].map(k => imagen(`mapa/tcr_${k}.webp`))); // frentes de Nicaragua y de Acevedo Díaz
 }
 async function prepararMapa(m) {
   const b = 'mapa/' + m, [J, X] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json())]);
@@ -55,17 +55,19 @@ export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
   if (M.includes('pra') || M.includes('tcr')) { piso.roughness = 0.92; piso.metalness = 0; }
   clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; if (M.includes('pra')) { fut[14] = agua(def, up); fut[16] = cascada(def, up); fut[17] = new THREE.MeshStandardMaterial({ color: '#d6fff0', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, emissive: '#6fe0a8', emissiveIntensity: dia ? 0.05 : 0.32 }); const t = new THREE.Texture(carteles); t.flipY = false; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; fut[15] = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, color: new THREE.Color().setScalar(dia ? 0.95 : 1.05), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); } // 11 a 13: árboles y toldos que en carrera ocuparía la pista
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
-  // Nicaragua: atlas propio; el canal alfa guarda qué vidrios se encienden de noche
-  let nic = null; if (M.includes('tcr')) {
-    const T = (im, srgb) => { let f = im; if (!q.sombras) { f = document.createElement('canvas'); f.width = im.width / 2; f.height = im.height / 2; f.getContext('2d').drawImage(im, 0, 0, f.width, f.height); } const t = new THREE.Texture(f); t.flipY = false; t.anisotropy = q.sombras ? 16 : 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
-    nic = calle(new THREE.MeshStandardMaterial({ map: T(nica[0], true), normalMap: q.sombras ? T(nica[1]) : null, roughness: 0.9, metalness: 0, color: dia ? '#efece6' : '#a9a5c4', vertexColors: true, side: THREE.DoubleSide }), dia ? 0.03 : 0.12, dia ? 0.05 : 0.6);
-    const f = nic.onBeforeCompile; nic.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat luzN=clamp((1.-diffuseColor.a)*1.5-.06,0.,1.);diffuseColor.a=1.;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.4)*luzN*(.25+diffuseColor.rgb)*${(a.noche < 0.4 ? 0 : a.noche * 1.5).toFixed(2)};`); }; nic.customProgramCacheKey = () => 'nica' + a.noche;
+  // Nicaragua y Acevedo Díaz: un atlas por calle; el canal alfa guarda qué vidrios se encienden de noche y los relieves vienen apilados en un archivo
+  const calles = {}; if (M.includes('tcr')) {
+    const [A, B, R] = nica, T = (im, srgb, y = 0, h = im.height, e = 1) => { let f = im; if (e !== 1 || h !== im.height) { f = document.createElement('canvas'); f.width = im.width * e; f.height = h * e; f.getContext('2d').drawImage(im, 0, y, im.width, h, 0, 0, f.width, f.height); } const t = new THREE.Texture(f); t.flipY = false; t.anisotropy = q.sombras ? 16 : 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+    for (const [k, im, y] of [['nic', A, 0], ['ace', B, A.height / 2]]) {
+      const m = calles[k] = calle(new THREE.MeshStandardMaterial({ map: T(im, true, 0, im.height, q.sombras ? 1 : 0.5), normalMap: q.sombras ? T(R, false, y, im.height / 2) : null, roughness: 0.9, metalness: 0, color: dia ? '#efece6' : '#a9a5c4', vertexColors: true, side: THREE.DoubleSide }), dia ? 0.03 : 0.12, dia ? 0.05 : 0.6);
+      const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat luzN=clamp((1.-diffuseColor.a)*1.5-.06,0.,1.);diffuseColor.a=1.;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.72,.4)*luzN*(.25+diffuseColor.rgb)*${(a.noche < 0.4 ? 0 : a.noche * 1.5).toFixed(2)};`); }; m.customProgramCacheKey = () => 'nica' + a.noche;
+    }
   }
   const armar = ({ P, U, C, I, n }, zona, clave, alt) => {
     const g = new THREE.BufferGeometry();
     const al = new Float32Array(n); for (let i = 0; i < n; i++) al[i] = P[i * 3 + 1] - alt(P[i * 3], P[i * 3 + 2]);
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('alto', new THREE.BufferAttribute(al, 1)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); { const N = g.attributes.normal.array, B = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) B[i * 4 + j] = Math.round(N[i * 3 + j] * 127); g.setAttribute('normal', new THREE.BufferAttribute(B, 4, true)); } g.computeBoundingBox(); g.computeBoundingSphere();
-    soltar(g); const m = new THREE.Mesh(g, zona === 7 && nic ? nic : U ? edif : piso); m.receiveShadow = true; m.castShadow = q.sombras && zona !== 4 && zona !== 3; m.matrixAutoUpdate = false; m.name = 'real' + zona + clave; scene.add(m);
+    soltar(g); const m = new THREE.Mesh(g, zona === 7 && calles[clave] ? calles[clave] : U ? edif : piso); m.receiveShadow = true; m.castShadow = q.sombras && zona !== 4 && zona !== 3; m.matrixAutoUpdate = false; m.name = 'real' + zona + clave; scene.add(m);
     return m;
   };
   const grupos = new Map(), lejanas = new Map(), nivel = q.sombras ? 2 : q.bloom ? 1 : 0;

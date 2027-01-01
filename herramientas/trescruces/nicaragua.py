@@ -29,7 +29,7 @@ def _parte1(AL):
 NYS={k:float(np.mean([suelo(*nw(*q_)) for q_ in v[0][:2]]))+.16 for k,v in NIC.items()}
 AL=_parte1(AL);SU['arb']=[a for a in SU['arb'] if not NIC_Z.contains(Point(a[0],a[1]))]
 #PARTE2
-ND=pickle.load(open(AQ+'/nic/datos.pkl','rb'));NB={}
+ND=pickle.load(open(AQ+'/nic/datos.pkl','rb'));SECN='7nic'
 def ne(P_,UV,c=(255,)*3):X=G[sec,lod];X[0].append(tuple(P_));X[1].append(tuple(UV));X[2].append((c,)*4)
 def nuv(n,x,y):d=ND[n];a,b,w,h=d['uv'];return a+w*min(1,max(0,x/d['W'])),b+h*(1-min(1,max(0,y/d['H'])))
 def npan(C,n,x0,x1,y0,y1,yb,z=0,xo=0,c=(255,)*3): # panel con la textura de su propio lugar
@@ -104,7 +104,7 @@ def casa_nic(k):
     global sec,lod,SCV,SCV0
     pu,H,ba=NIC[k];yb=NYS[k];V=[nw(*q_) for q_ in pu];c_=NPOL[k].centroid;ce='v%d_%d'%(int(c_.x//130),int(c_.y//170));SCV0='0'+ce;SCV='0'+ce
     for lod in(0,1):
-        sec='7nic';norte=k[0]=='N';C=Cara(V[1],V[0]);T=yb+H-ba;n=len(V);ini=1;ND_=ND[k]
+        sec=SECN;norte=k[0]=='N';C=Cara(V[1],V[0]);T=yb+H-ba;n=len(V);ini=1;ND_=ND[k]
         if k=='N1':
             nmuro(C,k,yb);[nreja(C,a,b,yb+c,yb+d,.2,NEG,.13,.55) for a,b,c,d in ND_['reja']]
             nmuro(Cara(V[0],V[3]),k,yb,0,5.8,[(0,2.35,0,H),(2.35,5.8,0,H)],cajas=False)
@@ -182,7 +182,7 @@ def platano(u,v,h,r,sem,joven=False): # plátano con tronco ramificado y copa po
             a2=a+(j-1)*.75+rn.uniform(-.2,.2);al=rn.uniform(.16,.4)*h;rr=r*rn.uniform(.4,.72);m2=m1+np.array([np.cos(a2)*rr,al,np.sin(a2)*rr]);tramo(m1,m2,r0*.36,r0*.12);pun+=[(m2,1.),((m1+m2)/2+[0,.5,0],.8)];
             for _ in range(6):pun.append((m2+rn.uniform(-1,1,3)*[r*.36,h*.1,r*.36],rn.uniform(.55,.95)))
     for lod in(0,1):
-        sec='7nic'
+        sec=SECN
         for a,b,ra,rb in ram:
             d=b-a;L_=np.linalg.norm(d);d=d/L_;e1=np.cross(d,[0,0,1.] if abs(d[2])<.8 else [1.,0,0]);e1/=np.linalg.norm(e1);e2=np.cross(d,e1);N=(8 if ra>.2 else 5) if not lod else 4
             for k in range(N):
@@ -198,7 +198,7 @@ def calle_nic():
     lib=lib.union(A4.intersection(Polygon([nw(*q_) for q_ in((9,-10.5),(97.5,-10.5),(97.5,-6.6),(9,-6.6))]))).difference(unary_union(list(NPOL.values()))) # donde el frente real avanza o retrocede respecto del parcelario
     M=STRtree([lib]);lo=lambda x,z:((x-NA[0])*NU[0]+(z-NA[1])*NU[1],(x-NA[0])*NV[0]+(z-NA[1])*NV[1])
     for lod in(0,1):
-        sec='7nic';p_=2. if lod else 1.
+        sec=SECN;p_=2. if lod else 1.
         for i in np.arange(4,100,p_):
             for j in np.arange(-11,11,p_):
                 if -3<j+p_/2<2.5:continue
@@ -226,7 +226,7 @@ def calle_nic():
         for u,v,s in PO:
             x,z=nw(u,v);y=suelo(x,z);sec='1v%d_%d'%(int(x//130),int(z//170));rev(x,z,[(.15,y-.1),(.11,y+5),(.085,y+8.6)],(140,128,112),7 if not lod else 3);e=NV*s;q((x,y+8.1,z),(x+e[0]*2,y+8.5,z+e[1]*2),(x+e[0]*2,y+8.58,z+e[1]*2),(x,y+8.2,z),2,(90,92,92));cubo(x+e[0]*2.1,z+e[1]*2.1,np.arctan2(e[1],e[0]),.75,.3,y+8.44,y+8.58,29,(255,240,214))
             LUZ.append((x,z)) if not lod else None
-        sec='7nic';U4=[nuv('BLA',.2,.2)]*4
+        sec=SECN;U4=[nuv('BLA',.2,.2)]*4
         def cable(a,b,fl,g=.03,n=10):
             n=n if not lod else 4;a,b=np.array(a),np.array(b);P_=[a+(b-a)*t-[0,fl*4*t*(1-t),0] for t in np.linspace(0,1,n+1)]
             for p0,p1 in zip(P_,P_[1:]):ne([p0,p1,p1+[0,g,0],p0+[0,g,0]],U4,(26,26,28))
