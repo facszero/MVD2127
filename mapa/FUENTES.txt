@@ -68,3 +68,9 @@ Siluetas, aceras, manzanas, vías, espacios públicos, arbolado y modelo digital
 PRADO (mapa/pra*.json, mapa/pra_carteles.webp, calle/pra.json, js/pra.js)
 - Edificios importantes, viaducto de Agraciada, agua, arbolado medido, límites de frente y carteles: modelo PRADO_PASO_EXPLORADOR_05_4c de Fernando Cañete.
 - Siluetas, aceras, vías y espacios públicos: Intendencia de Montevideo. Terreno y alturas LiDAR 2024: IDE Uruguay.
+
+TRES CRUCES Y PARQUE BATLLE (mapa/tcr*.json, calle/tcr.json, js/tcr.js) · enero de 2027
+- Alturas de superficie (10 cm), terreno (1 m) y ortoimagen con infrarrojo: Infraestructura de Datos Espaciales de Uruguay, remesa 01. De ahí se derivan plantas de edificios, tribunas y árboles.
+- Parcelas: "Shapes del parcelario rural y urbano", Dirección Nacional de Catastro, catalogodatos.gub.uy.
+- Calles, senderos, canchas y ubicación de monumentos: © OpenStreetMap contributors, ODbL 1.0.
+- Fachadas comunes, detalles de los emblemáticos, especies de los árboles y capa 2127: interpretación o ficción.

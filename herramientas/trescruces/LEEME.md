@@ -1,16 +1,19 @@
 # Tres Cruces y Parque Batlle
 
-Se arma sin los servidores de la Intendencia. Orden:
+Se arma sin los servidores de la Intendencia. Datos en la carpeta `DATOS_TCR`. Orden:
 
 | Paso | Qué hace |
 |---|---|
 | `osm.py`, `limite.py` | Límite para manejar y borde de fondo (`zona.json`, EPSG:32721) |
-| `capas_osm.py` | Ejes de calles, carriles, sentidos y túneles |
-| `prep.py` | Recorta las parcelas urbanas |
-| `grilla.py` | Mosaico de 20 cm: superficie, terreno y ortofoto con infrarrojo |
-| `deriva.py` | Plantas de edificios por parcela y árboles con altura y copa |
-| `traza.py` | Planta y perfil de la carrera |
+| `capas_osm.py`, `prep.py`, `grilla.py`, `deriva.py` | Calles, parcelas, mosaico de 20 cm, plantas de edificios y árboles |
+| `traza_planta.py` | Planta de la carrera sobre las alturas |
+| `capas.py`, `base.py` | Capas con los nombres que usa el generador |
+| `suelo.py`, `alturas.py` | Terreno, mallas por clase y cuerpos de cada edificio |
+| `traza.py` | Carrera definitiva: esquiva edificios altos y monumentos |
+| `arma_gen.py` | Crea `gen_tcr.py`, `futuro_tcr.py` y `vida_tcr.py` a partir de Pocitos |
+| `gen_tcr.py`, `hitos_tcr.py` | Edificios, emblemáticos, parque, tránsito y peatones |
+| `pack_tcr.py` | Escribe `mapa/tcr*.json`, `calle/tcr.json` y `js/tcr.js` |
 
-Fuentes: modelos de superficie y terreno y ortofoto de la IDE (`fuentes_ide.txt`, unos 5 GB); "Shapes del parcelario rural y urbano" de la Dirección Nacional de Catastro (catalogodatos.gub.uy, licencia de datos abiertos); calles © OpenStreetMap contributors (ODbL).
+Usa `herramientas/barrio/nucleo.py`, `hitos.py`, `casas.py` y `letras.py` (variable `NUCLEO`).
 
-Límites: las alturas son del vuelo de la remesa 01 de la IDE, así que pueden faltar edificios nuevos. La detección de árboles cuenta también arbustos y hay que filtrarla.
+Límites: los túneles de 8 de Octubre y de Avenida Italia están cerrados a nivel de calle; pueden faltar edificios posteriores al vuelo de la IDE; las especies de los árboles son supuestas; 383 volúmenes del fondo, fuera de la hoja de alturas, son estimados.

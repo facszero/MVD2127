@@ -5,6 +5,7 @@ import { RUTA, GIRO, suelo, celdas } from './centro.js';
 import { RUTA as RUTA_CV, GIRO as GIRO_CV, suelo as sueloCV, celdas as celdasCV } from './cv.js';
 import { RUTA as RUTA_POC, GIRO as GIRO_POC, suelo as sueloPoc, celdas as celdasPoc } from './poc.js';
 import { RUTA as RUTA_PRA, GIRO as GIRO_PRA, suelo as sueloPra, celdas as celdasPra } from './pra.js';
+import { RUTA as RUTA_TCR, GIRO as GIRO_TCR, suelo as sueloTcr, celdas as celdasTcr } from './tcr.js';
 
 const orilla = d => clamp(d * 0.13, -9, 3.2);          // d = metros tierra adentro
 
@@ -27,14 +28,12 @@ export const CIRCUITOS = [
     suelo: (x, z) => [suelo(x, z), 'ciudad'], altura: () => 20, estilo: 'mixto',
     lm: [['salvo', -555, 390, 0, 0.8], ['artigas', -708, 374, 1.57, 1.2], ['torreEjecutiva', -754, 484, 3.14, 1], ['intendencia', 916, 413, 3.14, 1.1], ['columnaPaz', 286, 295, 0, 1.1]],
   },
-  {
-    id: 'tres-cruces', nombre: 'Tres Cruces', lema: 'Por adentro del Estadio Centenario', colA: '#ff8a3d', colB: '#4de0ff', dif: 2,
-    hitos: ['Obelisco', 'Cruz de Tres Cruces', 'Terminal de ómnibus', 'Estadio Centenario', 'Torre de los Homenajes'],
-    amb: { cielo: ['#24579c', '#e59a6e', '#ffd9a0'], nubes: '#ffd2b0', cub: 0.5, sol: [0.75, 0.26, 0.5], solCol: '#ffc48a', luz: 3.2, amb: 0.8, niebla: ['#e7b592', 0.00075], noche: 0.35, estrellas: 0, expo: 0.95 },
-    p: [[-500, 14, 125], [-280, 14, 125], [-60, 16, 112], [140, 28, 80], [330, 38, 62], [530, 38, 44], [690, 32, -50], [690, 26, -230], [530, 24, -340], [330, 20, -310], [160, 16, -200], [-20, 16, -190], [-140, 20, -340], [-320, 24, -450], [-520, 22, -400], [-610, 18, -240], [-700, 14, -60], [-650, 14, 90]],
-    suelo(x, z) { const pq = x > 230 && z > -230 && z < 330; return [4 + smooth(-500, 600, x) * 6, pq || Math.hypot(x - 40, z + 40) < 95 || Math.hypot(x + 270, z + 10) < 80 ? 'parque' : 'ciudad']; },
-    altura: (x, z, r) => 14 + r * 38, estilo: 'mixto', arboles: 420,
-    lm: [['estadio', 430, 53, 0, 1], ['obelisco', 45, 30, 0, 1.5], ['cruz', -330, 62, 0, 1.6], ['bandera', -225, 55, 0, 1.3], ['terminal', -470, 10, 0, 1.2], ['antel', -900, -900, 0, 1]],
+  { // barrio real: ver herramientas/trescruces/
+    id: 'tres-cruces', nombre: 'Tres Cruces', lema: 'Zambullida al Estadio Centenario', colA: '#ff8a3d', colB: '#4de0ff', dif: 2,
+    hitos: ['Obelisco', 'Terminal Tres Cruces', 'Monumento a la Bandera', '8 de Octubre', 'Garibaldi', 'Hospital de Clínicas', 'Estadio Centenario', 'Torre de los Homenajes', 'Pista de Atletismo', 'Parque Batlle'],
+    amb: { cielo: ['#22508f', '#d98a72', '#ffd49c'], nubes: '#ffcbb0', cub: 0.5, sol: [-0.72, 0.28, 0.4], solCol: '#ffc08a', luz: 2.9, amb: 0.95, niebla: ['#d3a292', 0.00055], noche: 0.45, estrellas: 0.05, expo: 0.96 },
+    real: 'tcr', mapas: ['tcr'], medio: [-560, 340], exacto: true, hw: 9.5, trafico: 150, palmeras: 0, p: RUTA_TCR, celdas: celdasTcr, giro: GIRO_TCR,
+    suelo: (x, z) => [sueloTcr(x, z), 'ciudad'], altura: () => 16, estilo: 'mixto', lm: [],
   },
   { // barrio real: ver herramientas/prado/
     id: 'prado', nombre: 'Prado', lema: 'Rosas, neblina y el Miguelete', colA: '#ff6fae', colB: '#7dffb8', dif: 3,
@@ -85,12 +84,14 @@ export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'poci
 // franjas del día para el manejo libre; cada zona tiene la suya de origen y se puede elegir cualquiera
 const DIA = { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 };
 export const LIBRE_PRA = { ...CIRCUITOS.find(c => c.id === 'prado'), id: 'prado-libre', libre: true, nombre: 'El Prado', lema: 'Del Rosedal a Paso Molino, sin apuro', trafico: 150 };
+export const LIBRE_TCR = { ...CIRCUITOS.find(c => c.id === 'tres-cruces'), id: 'tcr-libre', libre: true, nombre: 'Tres Cruces y Parque Batlle', lema: 'De la Terminal a la cancha del Centenario, sin apuro', trafico: 160 };
 const ALBA = { cielo: ['#3d6db4', '#e3a2a4', '#ffe2b4'], nubes: '#ffd3c4', cub: 0.5, sol: [0.78, 0.2, 0.3], solCol: '#ffd0a0', luz: 2.9, amb: 0.95, niebla: ['#dcb4b0', 0.0007], noche: 0.36, estrellas: 0.05, expo: 0.95 };
 const LILA = LIBRE_POC.amb, LUNA = { ...NOCHE, luz: 0.85, amb: 0.95, niebla: ['#2b3768', 0.0005] };
 export const FRANJAS = { alba: 'Amanecer', dia: 'Día', tarde: 'Atardecer', noche: 'Noche' };
 const HORAS = {
   'centro-libre': { base: 'noche', alba: ALBA, dia: DIA, tarde: LILA, noche: LIBRE.amb },
   'pocitos-libre': { base: 'tarde', alba: ALBA, dia: DIA, tarde: LILA, noche: LUNA },
+  'tcr-libre': { base: 'tarde', alba: ALBA, dia: DIA, tarde: LIBRE_TCR.amb, noche: LUNA },
   'prado-libre': { base: 'tarde', alba: { ...ALBA, niebla: ['#d8bdb4', 0.0009] }, dia: { ...DIA, niebla: ['#c9e2e4', 0.0006] }, tarde: LIBRE_PRA.amb, noche: { ...LUNA, niebla: ['#2b3f60', 0.0007] } },
 };
 export const franjaDe = (d, h) => (FRANJAS[h] ? h : HORAS[d.id].base);

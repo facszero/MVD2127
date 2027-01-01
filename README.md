@@ -50,7 +50,7 @@ Los FBX originales no están incluidos por su tamaño.
 
 ## Fuentes de los circuitos Centro y Ciudad Vieja
 
-La maqueta usa datos de la Intendencia de Montevideo (LiDAR 2024, cartografía e información patrimonial) y de la Infraestructura de Datos Espaciales de Uruguay. Contiene además datos de © OpenStreetMap contributors, disponibles bajo la licencia [ODbL 1.0](https://www.openstreetmap.org/copyright). Es un trabajo derivado, sin aval de esas instituciones. Las torres, terminales y carteles de 2127 son ficticios.
+La maqueta usa datos de la Intendencia de Montevideo (LiDAR 2024, cartografía e información patrimonial) y de la Infraestructura de Datos Espaciales de Uruguay. Tres Cruces usa además el parcelario de la Dirección Nacional de Catastro. Contiene además datos de © OpenStreetMap contributors, disponibles bajo la licencia [ODbL 1.0](https://www.openstreetmap.org/copyright). Es un trabajo derivado, sin aval de esas instituciones. Las torres, terminales y carteles de 2127 son ficticios.
 
 ## Marcas y nombres
 

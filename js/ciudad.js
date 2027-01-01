@@ -5,8 +5,9 @@ import { suelo as sueloCentro } from './centro.js';
 import { suelo as sueloCV } from './cv.js';
 import { suelo as sueloPoc } from './poc.js';
 import { suelo as sueloPra } from './pra.js';
+import { suelo as sueloTcr } from './tcr.js';
 
-export const detalle = { k: 1 }, APARTE = { poc: sueloPoc, pra: sueloPra }; // barrios que no tocan el Centro: cada uno es un mapa solo
+export const detalle = { k: 1 }, APARTE = { poc: sueloPoc, pra: sueloPra, tcr: sueloTcr }; // barrios que no tocan el Centro: cada uno es un mapa solo
 const datos = new Map(); let imgs = null, carteles = null; // los barrios comparten el atlas del Centro
 const bajar = async (u, f) => { let e; for (let i = 0; i < 3; i++) try { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo bajar ' + u); return await f(r); } catch (x) { e = x; await new Promise(k => setTimeout(k, 400 * (i + 1))); } throw e; };
 const imagen = u => bajar(u, async r => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
@@ -50,7 +51,7 @@ export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
   if (APARTE[M[0]]) { const f = edif.onBeforeCompile; edif.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(vMapUv.x<.125&&vMapUv.y>.875){if(vColor.b>vColor.g*1.5)diffuseColor.rgb=vec3(1.35,1.5,1.35)*dot(diffuseColor.rgb,vec3(2.2));else diffuseColor.rgb*=vec3(2.2,2.7,2.1);}'); }; edif.customProgramCacheKey = () => 'callepra'; if (M.includes('pra')) edif.metalness *= 0.35; } // el follaje recibe más luz y el jacarandá se pinta violeta
   const piso = calle(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: dia ? 0.9 : 0.42, metalness: dia ? 0 : 0.15, side: THREE.DoubleSide }), dia ? 0.02 : 0.08, dia ? 0.03 : 0.5);
   const br = 0.9 + a.noche * 0.8, fut = { 8: new THREE.MeshBasicMaterial({ map: tx[4], vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br) }), 9: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 0.8) }), 10: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, color: new THREE.Color().setScalar(br * 1.3) }) }, vivos = [];
-  if (M.includes('pra')) { piso.roughness = 0.92; piso.metalness = 0; }
+  if (M.includes('pra') || M.includes('tcr')) { piso.roughness = 0.92; piso.metalness = 0; }
   clima.mojar(piso); fut[12] = fut[8]; fut[13] = fut[9]; if (M.includes('pra')) { fut[14] = agua(def, up); fut[16] = cascada(def, up); fut[17] = new THREE.MeshStandardMaterial({ color: '#d6fff0', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, emissive: '#6fe0a8', emissiveIntensity: dia ? 0.05 : 0.32 }); const t = new THREE.Texture(carteles); t.flipY = false; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; fut[15] = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, color: new THREE.Color().setScalar(dia ? 0.95 : 1.05), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); } // 11 a 13: árboles y toldos que en carrera ocuparía la pista
   if (q.sombras) edif.normalScale.set(0.55, 0.55);
   const armar = ({ P, U, C, I, n }, zona, clave, alt) => {
