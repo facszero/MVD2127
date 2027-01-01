@@ -1,6 +1,6 @@
 # Generador del Prado
 
-Orden: `extraer.py` y `hitos_zip.py` (leen el modelo de Fernando) → `alturas.py` → `suelo.py` → `viaducto.py` → `traza.py` ⇄ `hitos_pra.py` → `torres_pra.py sitios` → `gen_pra.py` (unos 9 min) → `torres_pra.py` → `pack_pra.py`.
+Orden: `extraer.py` y `hitos_zip.py` (leen el modelo de Fernando) → `alturas.py` → `suelo.py` → `viaducto.py` → `traza.py` ⇄ `hitos_pra.py` → `traza_viera.py` → `torres_pra.py sitios` → `gen_pra.py` (unos 9 min) → `torres_pra.py` → `pack_pra.py`.
 `traza.py` necesita `hitos.pkl` y `hitos_pra.py` necesita `viaducto.pkl` y `suelo.pkl`; si cambia un edificio alto junto a la pista se corren de nuevo los dos.
 
 - `perimetro.py`: origen local (este 572150, norte 6141920) y límite del núcleo.
@@ -23,3 +23,7 @@ Orden: `extraer.py` y `hitos_zip.py` (leen el modelo de Fernando) → `alturas.p
 - `retiros.py` → `retiros.pkl`: cuerpos y retiros de cada edificio. La altura general sigue siendo la del modelo de Fernando; si la IDE no coincide, el edificio queda como estaba. `verde.pkl` separa árboles de techos (ajustado en Tres Cruces, donde hay infrarrojo).
 - `fondo_ide.py` → `fondo_ide.pkl`: ciudad de fondo al norte, sobre el parcelario de Catastro (`PARCELARIO`).
 - Orden: `alturas.py` → `suelo.py` → `hitos_pra.py` → `retiros.py` y `fondo_ide.py` → `gen_pra.py` → `torres_pra.py` → `pack_pra.py`.
+
+## Carrera por el Parque Viera
+- `traza.py` escribe `traza_base.npy` (trazado por Buschental) y `traza_viera.py` cambia sólo el tramo del estadio y escribe `traza.npy`. Para volver atrás: copiar la base sobre `traza.npy`, sacar `en_viera` y `gala_viera` de `futuro_pra.py`, y repetir `gen_pra.py`, `torres_pra.py` y `pack_pra.py`.
+- Público, gradas flotantes, arcos, anillo y focos: `en_viera` y `gala_viera` en `futuro_pra.py`. Las gradas flotantes no tienen choque (en manejo libre se pasa por debajo).

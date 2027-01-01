@@ -142,5 +142,99 @@ cuenta['troncos']=na
 for x,z in((345,-650),(362,-642),(380,-652),(560,-497),(640,-497),(420,-498),(220,-400),(60,-370),(-70,-240),(-130,-120)):
     if SU['agua'].contains(Point(x,z)):
         y=suelo(x,z)+3.6;aro(x,z,y,.8,(255,206,140),.35,10);aro(x,z,y-.25,1.15,NE[4],.1,12,.12);cuenta['faroles flotantes']+=1
+# Parque Viera: público en las gradas, filo de luz en el remate de las tribunas y línea de la cancha (la carrera pasa por adentro)
+def en_viera():
+    global sec,lod
+    rv=np.random.default_rng(1902);ROP=[(238,238,234),(28,28,32),(238,238,234),(30,30,34),(196,52,48),(72,130,190),(214,170,60),(120,126,132),(84,112,84)];PIE=[(226,180,148),(198,148,112),(146,100,74)];lu=[]
+    GR=[((645,664),(-401,-307),(-1,0),1.5,7.9),((570.5,576),(-401,-307),(1,0),1.1,2.3),((579,645),(-425,-413),(0,1),1.,7.9),((577,644),(-295.5,-288.5),(0,-1),1.2,3.6)] # tramo x, tramo z, hacia dónde miran, alturas
+    for (x0,x1),(z0,z1),(nx,nz),h0,h1 in GR:
+        for x in np.arange(x0,x1,.85 if nx else .72):
+            for z in np.arange(z0,z1,.72 if nx else .85):
+                h=tope(x,z)
+                if not h0<=h<=h1 or rv.random()>.5+.16*np.sin(x*.21+z*.17) or abs(tope(x-nx*.5,z-nz*.5)-h)>1.1 or abs(tope(x+nx*.5,z+nz*.5)-h)>1.1:continue
+                y=suelo(x,z)+h-.06;a=1.28+rv.uniform(-.14,.12);px,pz=x+rv.uniform(-.1,.1),z+rv.uniform(-.1,.1);rx,rz=nz,-nx;C1=osc(ROP[rv.integers(9)],rv.uniform(.8,1.05));C2=osc(PIE[rv.integers(3)],rv.uniform(.85,1.05));sec='0v%d_%d'%(int(px//130),int(pz//170));cuenta['publico']+=1
+                for lod in(0,1):
+                    if lod and rv.random()<.5:continue
+                    for s_ in(1,-1):
+                        w=.23*s_;q((px-rx*w,y,pz-rz*w),(px+rx*w,y,pz+rz*w),(px+rx*w*.9,y+a,pz+rz*w*.9),(px-rx*w*.9,y+a,pz-rz*w*.9),2,C1);w=.12*s_
+                        q((px-rx*w,y+a,pz-rz*w),(px+rx*w,y+a,pz+rz*w),(px+rx*w,y+a+.27,pz+rz*w),(px-rx*w,y+a+.27,pz-rz*w),2,C2)
+                lod=0
+                if rv.random()<.07:lu.append((px+nx*.3,y+a+rv.uniform(.1,.5),pz+nz*.3))
+    for x,y,z in lu:c=NE[rv.integers(5)];[fq((x-e*.05,y,z-f*.05),(x+e*.05,y,z+f*.05),(x+e*.05,y+.34,z+f*.05),(x-e*.05,y+.34,z-f*.05),None,c) for e,f in((1,0),(-1,0),(0,1),(0,-1))]
+    for (x0,x1),(z0,z1),(nx,nz),h0,h1 in(GR[0],GR[2],GR[3],((561,568),(-401,-307),(1,0),3.,6.6)): # remate: el punto más alto de cada franja
+        ant=None
+        for t in np.arange(z0 if nx else x0,(z1 if nx else x1)+.1,3.):
+            L_=[(tope(a,t) if nx else tope(t,a),a) for a in np.arange(x0 if nx else z0,x1 if nx else z1,.5)];L_=[k for k in L_ if k[0]<=h1]
+            if not L_:ant=None;continue
+            h,a=max(L_);p=(a-nx*.2,t) if nx else (t,a-nz*.2)
+            if h<h0:ant=None;continue
+            k=(p[0],suelo(*p)+h+.12,p[1])
+            if ant and abs(ant[1]-k[1])<.7 and np.hypot(ant[0]-k[0],ant[2]-k[2])<4.2:
+                for A_,B_ in((ant,k),(k,ant)):fq(A_,B_,(B_[0],B_[1]+.26,B_[2]),(A_[0],A_[1]+.26,A_[2]),None,(90,200,255) if nx else (255,90,170))
+                cuenta['filo viera']+=1
+            ant=k
+    for x0,z0,x1,z1 in((578,-387,578,-308),(641,-387,641,-308),(578,-387,641,-387),(578,-308,641,-308)): # borde de la cancha
+        L_=np.hypot(x1-x0,z1-z0);m=int(L_//4)
+        for i in range(m):
+            p=[(x0+(x1-x0)*t,z0+(z1-z0)*t) for t in((i+.1)/m,(i+.9)/m)]
+            if all(tope(*k)<1.9 for k in p):fcaja(p[0],p[1],.14,suelo(*p[0])+.02+tope(*p[0]),suelo(*p[0])+.14+tope(*p[0]),(235,245,255))
+en_viera();lod=0
+def gala_viera(): # gradas flotantes, arcos, anillo y focos: lo que se ve desde la pista
+    global sec,lod
+    rv=np.random.default_rng(2127);ROP=[(246,246,240),(40,40,46),(246,246,240),(44,44,50),(224,64,56),(84,156,224),(240,186,64),(150,158,166)];PIE=[(236,190,158),(208,158,120),(156,110,82)];OSC=(38,46,58)
+    for x0,nx,col in((588.5,1,(90,200,255)),(626.5,-1,(255,90,170))): # x0: borde de adelante; nx: hacia dónde mira
+        for za in np.arange(-384,-322,15.5):
+            zb=za+14.6;y0=alto_pista(Point(611,za+7.3))+1.5;sec='0v%d_%d'%(int(x0//130),int((za+7)//170));N_=6;X_=[x0-nx*.95*i for i in range(N_+1)]
+            if circ.distance(Point(x0,za))<12.2 or circ.distance(Point(x0,zb))<12.2:
+                d=max(0,12.2-min(circ.distance(Point(x0,za)),circ.distance(Point(x0,zb))));X_=[v-nx*d for v in X_]
+            d2=lambda a,b,c,e,k:(q(a,b,c,e,2,k),q(b,a,e,c,2,k))
+            for lod in(0,1):
+                for i in range(N_):
+                    y=y0+.55*i;d2((X_[i],y,za),(X_[i],y,zb),(X_[i+1],y,zb),(X_[i+1],y,za),(112,122,136));d2((X_[i],y-.55,za),(X_[i],y-.55,zb),(X_[i],y,zb),(X_[i],y,za),(70,80,94))
+                yt=y0+.55*(N_-1)
+                d2((X_[0],y0-1.,za),(X_[0],y0-1.,zb),(X_[-1],y0-.4,zb),(X_[-1],y0-.4,za),OSC);d2((X_[-1],y0-.4,za),(X_[-1],y0-.4,zb),(X_[-1],yt+1.3,zb),(X_[-1],yt+1.3,za),OSC);d2((X_[0],y0-1.,za),(X_[0],y0-1.,zb),(X_[0],y0-.55,zb),(X_[0],y0-.55,za),OSC)
+                for z in(za,zb):d2((X_[0],y0-1.,z),(X_[-1],y0-.4,z),(X_[-1],yt+1.3,z),(X_[0],y0+.5,z),OSC)
+            lod=0
+            for xx,yy,hh in((X_[0]+nx*.03,y0-.86,.22),(X_[-1],yt+1.3,.2)):
+                for a,b in((za,zb),(zb,za)):fq((xx,yy,a),(xx,yy,b),(xx,yy+hh,b),(xx,yy+hh,a),None,col)
+            fq((X_[1],y0-1.02,zb),(X_[1],y0-1.02,za),(X_[3],y0-.82,za),(X_[3],y0-.82,zb),None,col)
+            for i in range(N_):
+                for z in np.arange(za+.5,zb-.3,.66):
+                    if rv.random()>.86:continue
+                    x=(X_[i]+X_[i+1])/2;y=y0+.55*i;z_=z+rv.uniform(-.09,.09);pie=rv.random()<.45;a=(1.42 if pie else 1.02)+rv.uniform(-.1,.1);C1=ROP[rv.integers(8)];C2=PIE[rv.integers(3)];cuenta['gala']+=1
+                    for lod in(0,1):
+                        for s_ in(nx,-nx):
+                            w=.24*s_;q((x,y,z_+w),(x,y,z_-w),(x,y+a,z_-w*.9),(x,y+a,z_+w*.9),2,C1)
+                            if not lod:
+                                w=.12*s_;q((x,y+a,z_+w),(x,y+a,z_-w),(x,y+a+.27,z_-w),(x,y+a+.27,z_+w),2,C2)
+                                if pie and rv.random()<.3:w=.3*s_;q((x,y+a*.8,z_+w),(x,y+a*.8,z_+w*.72),(x,y+a+.5,z_+w*.9),(x,y+a+.5,z_+w*1.15),2,C1)
+                    lod=0
+                    if rv.random()<.1:c=NE[rv.integers(5)];[fq((x+nx*.2,y+a+.3,z_-e*.05),(x+nx*.2,y+a+.3,z_+e*.05),(x+nx*.2,y+a+.66,z_+e*.05),(x+nx*.2,y+a+.66,z_-e*.05),None,c) for e in(1,-1)]
+    for zc,col in((-301,(90,200,255)),(-406,(255,90,170))): # arcos
+        i=int(np.argmin(np.hypot(TZ[:,0]-608,TZ[:,2]-zc)));p=TZ[i];t_=TZ[(i+2)%NC]-TZ[i-2];t_=t_[[0,2]]/np.hypot(t_[0],t_[2]);n_=np.array([-t_[1],t_[0]])
+        for R_,c,g in((13.2,col,.3),(14.3,(255,255,255),.12)):
+            ant=None
+            for a in np.linspace(-.42,np.pi+.42,31):
+                o=np.cos(a)*R_;k=np.array([p[0]+n_[0]*o,p[1]+1+np.sin(a)*R_*.86,p[2]+n_[1]*o]);r=np.array([np.cos(a)*n_[0],np.sin(a),np.cos(a)*n_[1]])
+                if ant is not None:
+                    k0,r0=ant;e=np.array([t_[0],0,t_[1]])*g
+                    for A_,B_,C_,D_ in((k0-r0*g-e,k-r*g-e,k+r*g-e,k0+r0*g-e),(k-r*g+e,k0-r0*g+e,k0+r0*g+e,k+r*g+e),(k0-r0*g+e,k-r*g+e,k-r*g-e,k0-r0*g-e)):fq(tuple(A_),tuple(B_),tuple(C_),tuple(D_),None,c)
+                ant=(k,r)
+    yA=alto_pista(Point(611,-350))+17.5
+    for f,c,h in((1,(90,200,255),.7),(.93,(255,90,170),.35)): # anillo sobre la cancha
+        P_=[(609+30*f*np.cos(a),-350+44*f*np.sin(a)) for a in np.linspace(0,2*np.pi,49)]
+        for j,(a,b) in enumerate(zip(P_,P_[1:])):
+            if j%8==7:continue
+            for A_,B_ in((a,b),(b,a)):fq((A_[0],yA,A_[1]),(B_[0],yA,B_[1]),(B_[0],yA+h,B_[1]),(A_[0],yA+h,A_[1]),None,c)
+    T_=HZ['TOP'];R,rx,rz=HZ['ras'] # focos: el cabezal de cada torre, medido en el modelo
+    for cx,cz in((574,-404),(648,-402),(571,-310),(648,-309)):
+        i0,j0=int((cx-7-rx)/R),int((cz-7-rz)/R);S_=T_[j0:j0+28,i0:i0+28];j,i=np.where(S_>19)
+        if not len(j):print('sin foco',cx,cz,S_.max());continue
+        x,z=rx+(i0+i.mean()+.5)*R,rz+(j0+j.mean()+.5)*R;yt=suelo(x,z)+S_.max();d=np.array([611-x,-353-z]);d/=np.hypot(*d);e=np.array([-d[1],d[0]]);print('foco',round(x,1),round(z,1),round(yt,1))
+        for f_ in range(2):
+            for c_ in range(4):
+                o=(c_-1.5)*1.05;k=np.array([x,z])+d*1.15+e*o;y=yt-.35-f_*.95;r=e*.42
+                for s_ in(1,-1):fq((k[0]-r[0]*s_,y-.75,k[1]-r[1]*s_),(k[0]+r[0]*s_,y-.75,k[1]+r[1]*s_),(k[0]+r[0]*s_,y,k[1]+r[1]*s_),(k[0]-r[0]*s_,y,k[1]-r[1]*s_),None,(255,248,226))
+gala_viera();lod=0
 HOL=[(316,-826,suelo(316,-826)+44,1),(456,-329,suelo(456,-329)+24,2),(-409,-258,24,0),(1026,-306,suelo(1026,-306)+34,3),(1170,-1043,suelo(1170,-1043)+36,2),(60,-600,suelo(60,-600)+38,0),(-660,-500,suelo(-660,-500)+40,1)]
 print('capa 2127',dict(cuenta),'planos',len(FUT))

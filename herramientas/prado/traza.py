@@ -42,7 +42,7 @@ def suavizar(y,req,g,p=.125,paso=2.):
 if __name__=='__main__':
     print('ok')
     import matplotlib;matplotlib.use('Agg');import matplotlib.pyplot as plt
-    Q,L=curva(P);T=MDT();Q=centrar(Q,T);Q,L=curva([tuple(q) for q in Q[::9]],suav=.5);g,req,y0=perfil(Q,T);y=suavizar(y0,req,g);print('cortes',[(i,round(req[i])) for i in range(0,len(Q),6) if req[i]>g[i]+5]);np.save('traza.npy',np.c_[Q[:,0],y,Q[:,1]]);print('pendiente max',np.abs(np.diff(y)/2).max().round(3),'alto max',y.max().round(1));t=np.roll(Q,-3,0)-np.roll(Q,3,0);a=np.unwrap(np.arctan2(t[:,1],t[:,0]));k=np.abs(np.gradient(a))/2;print('largo real',round(L),'juego',round(L*1.3),'radio minimo',round(1/gf(k,4).max()),[tuple(map(round,Q[i])) for i in np.argsort(-gf(k,4))[:40:8]])
+    Q,L=curva(P);T=MDT();Q=centrar(Q,T);Q,L=curva([tuple(q) for q in Q[::9]],suav=.5);g,req,y0=perfil(Q,T);y=suavizar(y0,req,g);print('cortes',[(i,round(req[i])) for i in range(0,len(Q),6) if req[i]>g[i]+5]);np.save('traza_base.npy',np.c_[Q[:,0],y,Q[:,1]]);print('pendiente max',np.abs(np.diff(y)/2).max().round(3),'alto max',y.max().round(1));t=np.roll(Q,-3,0)-np.roll(Q,3,0);a=np.unwrap(np.arctan2(t[:,1],t[:,0]));k=np.abs(np.gradient(a))/2;print('largo real',round(L),'juego',round(L*1.3),'radio minimo',round(1/gf(k,4).max()),[tuple(map(round,Q[i])) for i in np.argsort(-gf(k,4))[:40:8]])
     fig,ax=plt.subplots(2,1,figsize=(24,26),gridspec_kw=dict(height_ratios=[4,1]));A=ax[0];cm=plt.cm.turbo
     for r in R:
         for c in r[4]:
