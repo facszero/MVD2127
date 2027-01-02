@@ -5,6 +5,7 @@ import { Track } from './track.js';
 import { ciudadReal, APARTE } from './ciudad.js';
 import { Calle, Clima } from './calle/calle.js';
 import { LM } from './landmarks.js';
+import { plataforma, entorno, RUTA as RUTA_ALTO } from './alto.js';
 import * as X from './tex.js';
 const { rng, clamp, lerp, smooth } = X;
 
@@ -106,6 +107,10 @@ export function buildWorld(def, renderer, q) {
     }
   }
 
+  // terminal flotante: recorrido en Tres Cruces Alto; en Tres Cruces se la ve desde abajo
+  if (def.plataforma === 'arriba') { plataforma(def, scene, q, up, track, false); entorno(def, scene, q, up, S.block); }
+  else if (def.plataforma) plataforma(def, scene, q, up, new Track({ exacto: true, hw: 9.5, p: RUTA_ALTO, colA: '#3fe6ee', colB: '#ff4b3e' }), true);
+
   /* pista */ 
   const kp = def.libre ? new Kit() : kit; // en manejo libre la pista se calcula pero no se dibuja
   const claro = a.noche < 0.4, fl = X.trackFloor(def.colA, def.colB, claro), wl = X.trackWall(def.colA, claro), wr = X.trackWall(def.colB, claro), tm = 0.7 + a.noche * 0.9;
@@ -122,7 +127,7 @@ export function buildWorld(def, renderer, q) {
   add(track.strip([[-HW - 2.05, 2.24], [-HW - 2.5, 2.27]]), neonM(def.colA), false); add(track.strip([[HW + 2.05, 2.24], [HW + 2.5, 2.27]]), neonM(def.colB), false); add(track.strip([[-HW - 3.05, 0.2], [-HW - 3.05, 0.6]]), neonM(def.colB), false); add(track.strip([[HW + 3.05, 0.2], [HW + 3.05, 0.6]]), neonM(def.colA), false);
   // pilares, farolas, chevrones, publicidad de baranda
   const v = new THREE.Vector3(), F = { p: new THREE.Vector3(), t: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3() }, yaw = s => { track.frame(s, F); return Math.atan2(F.t.x, F.t.z); };
-  const cols = '#8b9299'; for (let s = 20; s < track.L; s += 54) { track.pos(s, 0, 0, v); const g = Math.max(alt(v.x, v.z), -3), top = v.y - 2.4; if (top - g < 3) continue; let ok = true; for (let i = 0; i < track.n; i += 3) { const p = track.p[i]; if (p.y < v.y - 9 && Math.hypot(p.x - v.x, p.z - v.z) < 24) ok = false; } if (!ok) continue; const ry = yaw(s); kp.at(v.x, 0, v.z, ry, 1, () => { kp.box('stone', 0, g, 0, 3.4, top - g - 2, 4.6, cols); kp.ext('stone', 0, top - 4, 0, [[-1.7, 0], [1.7, 0], [10, 4], [-10, 4]], 3.4, cols); kp.box('glow', 0, g + (top - g) * 0.35, 2.36, 0.4, (top - g) * 0.4, 0.1, def.colA, { mul: 2 }); kp.box('glow', 0, g + (top - g) * 0.35, -2.36, 0.4, (top - g) * 0.4, 0.1, def.colB, { mul: 2 }); }); }
+  const cols = '#8b9299'; if (def.plataforma !== 'arriba') for (let s = 20; s < track.L; s += 54) { track.pos(s, 0, 0, v); const g = Math.max(alt(v.x, v.z), -3), top = v.y - 2.4; if (top - g < 3) continue; let ok = true; for (let i = 0; i < track.n; i += 3) { const p = track.p[i]; if (p.y < v.y - 9 && Math.hypot(p.x - v.x, p.z - v.z) < 24) ok = false; } if (!ok) continue; const ry = yaw(s); kp.at(v.x, 0, v.z, ry, 1, () => { kp.box('stone', 0, g, 0, 3.4, top - g - 2, 4.6, cols); kp.ext('stone', 0, top - 4, 0, [[-1.7, 0], [1.7, 0], [10, 4], [-10, 4]], 3.4, cols); kp.box('glow', 0, g + (top - g) * 0.35, 2.36, 0.4, (top - g) * 0.4, 0.1, def.colA, { mul: 2 }); kp.box('glow', 0, g + (top - g) * 0.35, -2.36, 0.4, (top - g) * 0.4, 0.1, def.colB, { mul: 2 }); }); }
   const chm = [def.colA, def.colB].map(c => { const t = X.chevron(c); return new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, color: new THREE.Color(1, 1, 1).multiplyScalar(claro ? 1.1 : 1.5) }); });
   { let s0 = null; const TH = 0.0062, segs = []; for (let s = 0; s <= track.L; s += 6) { const k = track.curv(s), sg = Math.abs(k) > TH ? Math.sign(k) : 0; if (s0 && s0[1] !== sg) { if (s - s0[0] > 24) segs.push([s0[0], s, s0[1]]); s0 = null; } if (!s0 && sg) s0 = [s, sg]; } W.curvas = segs; for (const [x0, x1, sg] of segs) { const D = -sg; const g = track.strip([[D * (HW + 2.3), 2.5], [D * (HW + 2.9), 5.6]], { s0: x0, s1: x1, tile: 9, closed: false }); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i), u.getX(i)); add(g, chm[sg > 0 ? 0 : 1], false); } }
   for (let s = 60, i = 0; s < track.L; s += 108, i++) { if (Math.abs(track.curv(s)) > 0.009) continue; const sd = i % 2 ? 1 : -1, ry = yaw(s); track.pos(s, sd * (HW + 2.6), 2, v); kp.at(v.x, v.y, v.z, ry, 1, () => { const x = -sd; kp.bar('metal', [0, 0, 0], [0, 9, 0], 0.22, '#49525c'); kp.bar('metal', [0, 9, 0], [-x * 5, 11, 0], 0.2, '#49525c'); kp.box('glow', -x * 4.6, 10.7, 0, 3.4, 0.16, 0.7, '#fff2dc', { mul: 1.6 + a.noche }); if (i % 3 === 0) kp.signH((i * 5) % 16, x * 4, 5.4, 0, 9, Math.PI, 1 + a.noche * 0.5); }); }

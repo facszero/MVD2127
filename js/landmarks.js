@@ -1,5 +1,6 @@
 // Edificios y lugares reconocibles de Montevideo, reinterpretados. Cada función dibuja en coordenadas locales (frente hacia +z).
 import * as THREE from 'three';
+import { silueta } from './alto.js';
 const PI = Math.PI, PIEDRA = '#cfc4ab', GRANITO = '#b9a398', HORM = '#a9aaa6', COBRE = '#5f9c86', TEJA = '#a4513a', BLANCO = '#efece3';
 const ring = (n, f, a0 = 0) => { for (let i = 0; i < n; i++) f(a0 + i * 2 * PI / n, i); };
 const arco = (w, h, x = 0, y = 0) => { const p = new THREE.Path(); p.moveTo(x - w / 2, y); p.lineTo(x + w / 2, y); p.lineTo(x + w / 2, y + h - w / 2); p.absarc(x, y + h - w / 2, w / 2, 0, PI, false); p.lineTo(x - w / 2, y); return p; };
@@ -11,6 +12,7 @@ function jinete(k, y, s, col = '#4c6a5c') { // estatua ecuestre
 }
 
 export const LM = {
+  plataforma(k) { k.at(0, 0, 0, 0, 1 / 0.8 / 1.25, silueta); }, // sólo para la maqueta del menú; en carrera la dibuja alto.js
   salvo(k) {
     const c = '#d6c3a2', c2 = '#c2ad8a', w = 46;
     k.bld('antiguo', 0, 0, 0, w, 42, w, c, { roof: c2 }); k.box('stone', 0, 8.5, 0, w + 2, 1.2, w + 2, c2); k.box('stone', 0, 34, 0, w + 2.4, 1.4, w + 2.4, c2);

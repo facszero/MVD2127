@@ -6,7 +6,7 @@ Creado por Fernando Cañete.
 
 ## Qué trae
 
-- 8 circuitos: Ciudad Vieja, Centro, Tres Cruces, Prado, Parque Rodó, Pocitos, Carrasco y Cerro.
+- 8 circuitos: Ciudad Vieja, Centro, Tres Cruces, Prado, Parque Rodó, Pocitos, Tres Cruces Alto y Cerro.
 - 16 vehículos con su plano, sus atributos y, en casi todos, su personaje.
 - Ciudad Vieja y Centro con la ciudad real, unidos en la Puerta de la Ciudadela.
 - Manejo libre por los dos barrios, a nivel de calle, con tránsito, semáforos, peatones, vidrieras y lluvia por zonas.
@@ -37,13 +37,14 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 | `js/audio.js` | Sonido sintetizado |
 | `js/poc.js`, `mapa/poc*.json`, `calle/poc.json` | Pocitos y Buceo reales, generados con `herramientas/pocitos/`; el detalle se baja por zonas |
 | `js/pra.js`, `mapa/pra*`, `calle/pra.json` | Prado real completo (parque, Agraciada, Paso Molino, Millán y 19 de Abril) con sus cuatro torres jardín, generado con `herramientas/prado/` a partir del modelo de Fernando |
+| `js/alto.js`, `mod/alto.json` | Tres Cruces Alto: terminal flotante sobre Tres Cruces, con su circuito. La plataforma se dibuja por código según las láminas de Fernando; el transbordador y el coche cama son modelos suyos, aligerados con `herramientas/alto/` |
 | `js/ciudad.js`, `js/centro.js`, `mapa/` | Centro real: ciudad modelada por Fernando Cañete a partir de datos LiDAR, trazado y capa 2127 |
 | `js/cv.js`, `mapa/cv*.json`, `calle/cv.json`, `js/calle/barrio.js` | Ciudad Vieja real: fachadas generadas sobre volúmenes medidos. Proceso en `herramientas/barrio/LEEME.md` |
 | `js/libre.js` | Manejo libre: física de calle, choques, freno automático ante peatones y minimapa |
 | `js/calle/`, `calle/` | Vida en la calle, portada del visor de Fernando Cañete: tránsito, peatones, clima, veredas, fachadas y modelos. `calle.js` la conecta con el juego |
 | `mod/` | Vehículos: versión completa y liviana (`_1`) |
 | `per/` | Personajes |
-| `img/` | Miniaturas y planos |
+| `img/flota.json` | Miniaturas y planos de la flota, juntos para no gastar archivos |
 | `herramientas/` | Scripts de conversión de los FBX y de control. Tienen rutas fijas del entorno donde se usaron, así que hay que adaptarlas |
 
 Los FBX originales no están incluidos por su tamaño.

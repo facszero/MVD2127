@@ -6,6 +6,7 @@ import { RUTA as RUTA_CV, GIRO as GIRO_CV, suelo as sueloCV, celdas as celdasCV 
 import { RUTA as RUTA_POC, GIRO as GIRO_POC, suelo as sueloPoc, celdas as celdasPoc } from './poc.js';
 import { RUTA as RUTA_PRA, GIRO as GIRO_PRA, suelo as sueloPra, celdas as celdasPra } from './pra.js';
 import { RUTA as RUTA_TCR, GIRO as GIRO_TCR, suelo as sueloTcr, celdas as celdasTcr } from './tcr.js';
+import { RUTA as RUTA_ALTO, ALTO } from './alto.js';
 
 const orilla = d => clamp(d * 0.13, -9, 3.2);          // d = metros tierra adentro
 
@@ -30,9 +31,9 @@ export const CIRCUITOS = [
   },
   { // barrio real: ver herramientas/trescruces/
     id: 'tres-cruces', nombre: 'Tres Cruces', lema: 'Zambullida al Estadio Centenario', colA: '#ff8a3d', colB: '#4de0ff', dif: 2,
-    hitos: ['Obelisco', 'Terminal Tres Cruces', 'Monumento a la Bandera', '8 de Octubre', 'Garibaldi', 'Hospital de Clínicas', 'Estadio Centenario', 'Torre de los Homenajes', 'Pista de Atletismo', 'Parque Batlle'],
+    hitos: ['Obelisco', 'Terminal Tres Cruces', 'Monumento a la Bandera', '8 de Octubre', 'Garibaldi', 'Hospital de Clínicas', 'Terminal flotante', 'Estadio Centenario', 'Torre de los Homenajes', 'Pista de Atletismo', 'Parque Batlle'],
     amb: { cielo: ['#22508f', '#d98a72', '#ffd49c'], nubes: '#ffcbb0', cub: 0.5, sol: [-0.72, 0.28, 0.4], solCol: '#ffc08a', luz: 2.9, amb: 0.95, niebla: ['#d3a292', 0.00055], noche: 0.45, estrellas: 0.05, expo: 0.96 },
-    real: 'tcr', mapas: ['tcr'], medio: [-560, 340], exacto: true, hw: 9.5, trafico: 150, palmeras: 0, p: RUTA_TCR, celdas: celdasTcr, giro: GIRO_TCR,
+    real: 'tcr', mapas: ['tcr'], medio: [-560, 340], exacto: true, hw: 9.5, trafico: 150, palmeras: 0, plataforma: 'abajo', p: RUTA_TCR, celdas: celdasTcr, giro: GIRO_TCR,
     suelo: (x, z) => [sueloTcr(x, z), 'ciudad'], altura: () => 16, estilo: 'mixto', lm: [],
   },
   { // barrio real: ver herramientas/prado/
@@ -59,14 +60,12 @@ export const CIRCUITOS = [
     suelo: (x, z) => [sueloPoc(x, z), 'ciudad'], altura: () => 20, estilo: 'apto',
     lm: [['letras', 959, -718, Math.PI / 2, 1], ['pittamiglio', -396, 777, 0, 1], ['wtc', 1261, -1560, 0.4, 1]],
   },
-  {
-    id: 'carrasco', nombre: 'Carrasco', lema: 'Del hotel al aeropuerto', colA: '#5cffc0', colB: '#ffb13d', dif: 1,
-    hitos: ['Hotel Casino Carrasco', 'Puente de las Américas', 'Aeropuerto de Carrasco', 'Iglesia Stella Maris', 'Arroyo Carrasco'],
-    amb: { cielo: ['#2f6f9e', '#9ed0d6', '#f3ecd0'], nubes: '#f6f2ea', cub: 0.62, sol: [-0.5, 0.55, 0.55], solCol: '#ffeccb', luz: 2.9, amb: 0.95, niebla: ['#cfe0d8', 0.0007], noche: 0.15, estrellas: 0, expo: 0.88 },
-    p: [[-480, 12, 310], [-220, 12, 315], [40, 12, 315], [260, 14, 285], [430, 22, 170], [600, 28, 115], [780, 28, 80], [880, 24, -60], [820, 20, -230], [640, 16, -310], [420, 13, -390], [180, 12, -430], [-60, 14, -420], [-230, 18, -300], [-260, 18, -130], [-400, 16, -10], [-590, 14, 10], [-730, 13, 120], [-680, 12, 270]],
-    suelo(x, z) { const a = Math.abs(x - 660 - Math.sin(z / 200) * 25), i = 430 - z; if (a < 45) return [-2.5, 'parque']; return [orilla(i * 0.6), i < 75 ? 'arena' : z < -470 ? 'plaza' : a < 130 ? 'parque' : 'ciudad']; },
-    altura: (x, z, r) => 6 + r * r * 9, estilo: 'casas', arboles: 700, palmeras: 60,
-    lm: [['hotelCarrasco', -90, 215, 0, 1.2], ['puenteAmericas', 660, 102, 1.75, 1.25], ['aeropuerto', 150, -590, 0, 1.15], ['stellaMaris', 230, 190, 0, 1.5], ['velas', -200, 560, 0, 1]],
+  { // terminal flotante sobre el barrio real de Tres Cruces: ver js/alto.js
+    id: 'tres-cruces-alto', nombre: 'Tres Cruces Alto', lema: 'La terminal que flota a 300 metros', colA: '#3fe6ee', colB: '#ff4b3e', dif: 3,
+    hitos: ['Terminal Aeroespacial', 'Torre de control', 'Bóveda de pasajeros', 'Dársenas A1 a A4', 'Motores de sustentación', 'Tres Cruces, allá abajo'],
+    amb: { cielo: ['#2f4a80', '#c07f74', '#ffcb86'], nubes: '#f0b495', cub: 0.62, sol: [-0.75, 0.2, 0.34], solCol: '#ffb36c', luz: 3.1, amb: 0.9, niebla: ['#b98f84', 0.00036], noche: 0.5, estrellas: 0.08, expo: 1 },
+    real: 'tcr', mapas: ['tcr'], medio: [ALTO.x, ALTO.z], exacto: true, hw: 9.5, trafico: 190, palmeras: 0, p: RUTA_ALTO, celdas: celdasTcr, giro: GIRO_TCR, plataforma: 'arriba',
+    suelo: (x, z) => [sueloTcr(x, z), 'ciudad'], altura: () => 16, estilo: 'mixto', lm: [['plataforma', ALTO.x, ALTO.z, 0, 0.8]],
   },
   {
     id: 'cerro', nombre: 'Cerro', lema: 'Espiral hasta la Fortaleza', colA: '#ff5d3d', colB: '#ffd23d', dif: 3,

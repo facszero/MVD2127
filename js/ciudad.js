@@ -6,6 +6,7 @@ import { suelo as sueloCV } from './cv.js';
 import { suelo as sueloPoc } from './poc.js';
 import { suelo as sueloPra } from './pra.js';
 import { suelo as sueloTcr } from './tcr.js';
+import { prepararAlto } from './alto.js';
 
 export const detalle = { k: 1 }, APARTE = { poc: sueloPoc, pra: sueloPra, tcr: sueloTcr }; // barrios que no tocan el Centro: cada uno es un mapa solo
 const datos = new Map(); let imgs = null, carteles = null, nica = null; // los barrios comparten el atlas del Centro
@@ -17,6 +18,7 @@ export async function prepararCiudad(def) {
   if (!def.real) return; const M = def.mapas || [def.real]; await prepararCalle(def.libre, M.includes('cv') ? 'cv' : M.find(m => APARTE[m]) || null); for (const k of datos.keys()) if (!M.includes(k) && (APARTE[k] || APARTE[M[0]])) datos.delete(k); /* los mapas aparte no conviven en memoria */ imgs ||= await Promise.all(['color', 'normal', 'mr', 'luz', 'futuro'].map(k => imagen(`mapa/centro_${k}.webp`)));
   for (const m of M) if (!datos.has(m)) await prepararMapa(m); if (M.includes('pra')) carteles ||= await imagen('mapa/pra_carteles.webp');
   if (M.includes('tcr')) nica ||= await Promise.all(['nic', 'ace', 'goe', 'nicn'].map(k => imagen(`mapa/tcr_${k}.webp`))); // frentes de Nicaragua y de Acevedo Díaz
+  if (def.plataforma) await prepararAlto();
 }
 async function prepararMapa(m) {
   const b = 'mapa/' + m, [J, X] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json())]);
@@ -75,7 +77,7 @@ export function ciudadReal(def, scene, q, kit, up, clima, W = {}) {
   for (let e = G.next(); !e.done;) {
     const { zona, clave, lod, indice } = e.value, doble = hay.has(zona + clave), fino = !lejos && (nivel === 2 || (nivel === 1 && [0, 5, 6, 7].includes(zona)));
     if (def.libre ? zona === 3 && ['aceras', 'marcas'].includes(clave) : zona > 10 && zona < 14) { e = G.next(true); continue; }
-    if ((doble && !lod && !fino) || (nivel === 0 && clave === 'mob')) { e = G.next(true); continue; }
+    if ((doble && !lod && !fino) || (nivel === 0 && clave === 'mob') || (def.plataforma === 'arriba' && nivel < 2 && /^v(cordones|marcas)/.test(clave))) { e = G.next(true); continue; }
     const { P, U, C, I, n } = G.next(false).value; e = G.next(); for (const [k, c] of quitar?.[indice] || []) I.fill(0, k * 3, (k + c) * 3);
     if (zona > 7 && zona !== 11) { const g = new THREE.BufferGeometry(); // capa 2127: ya viene iluminada
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); if (zona === 14 || zona === 17) g.computeVertexNormals(); const m = new THREE.Mesh(g, fut[zona]); m.name = 'futuro' + clave; scene.add(m); if (zona === 10) { m.position.fromArray(d.vivos[vivos.length]); vivos.push(m); } continue;
