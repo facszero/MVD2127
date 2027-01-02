@@ -80,7 +80,7 @@ def kamikaze(x,z,rum): # dos brazos que giran encontrados
     for lod in(0,1):
         prisma(list(B.exterior.coords)[:-1],y-.5,y+.45,hx('5f5650'),41)
         for v in(-3.3,3.3):
-            for u in(-3.2,3.2):viga(P_(u,v*1.1,y+.4),P_(0,v,y+H),.55,PIN[0])
+            for u in(-3.2,3.2):viga(P_(u,v*1.1,y+.4),P_(0,v,y+H),.55,hx("f0bd2e"))
         viga(P_(0,-3.5,y+H),P_(0,3.5,y+H),.8,PIN[1])
     lod=0;muro_h(y-1,y+4,B)
     for v in(-3.3,3.3):
@@ -140,58 +140,12 @@ def cartel(C,xc,y,t,col,u=.3,n=.45,marco=None): # letras de tubo sobre un tabler
                 else:j+=1
     m=marco or NEO[0]
     for a,b in(((xc-w/2-.6,y-.4),(xc+w/2+.4,y-.4)),((xc+w/2+.4,y-.4),(xc+w/2+.4,y+7*u+.4)),((xc+w/2+.4,y+7*u+.4),(xc-w/2-.6,y+7*u+.4)),((xc-w/2-.6,y+7*u+.4),(xc-w/2-.6,y-.4))):luz3(C.p(a[0],a[1],n+.06),C.p(b[0],b[1],n+.06),.14,m)
-def tren_fantasma():
-    global lod
-    p=orient(Polygon([(-164.9,-591.5),(-162.6,-606.),(-138.4,-602.2),(-140.2,-587.6)]));R=p;y=min(suelo(*k) for k in R.exterior.coords);co=list(R.exterior.coords);sect(-151,-597);ne=hx('3a2f4c');h=6.4
-    for lod in(0,1):
-        nave(R,y-.5,y+h,y+h+1.7,liso(ne),hx('e8e8e4'),46);F=max([Cara(a,b) for a,b in zip(co,co[1:])],key=lambda C:C.n[1]*C.L);L=F.L
-        # frente almenado, dos torres y una boca por donde entra el carrito
-        F.caja(0,L,y+h-.5,y+h+2.2,.5,osc(ne,1.25),3)
-        for x0 in(0,L-3.4):
-            b=rect(F,x0,x0+3.4,1.1,-1.6);bloque(b,y-.5,y+h+4.2,liso(osc(ne,1.45),3));almena(orient(b),y+h+4.2,osc(ne,1.45))
-        for k,xm in enumerate((L*.3,L*.7)):arco(F,xm,y,y+2.1,1.7,2,(10,8,14),.56,aro=(116,70,140),ra=.35)
-        x,z=F.p(L/2,0,.9)[::2];F.caja(L/2-2.2,L/2+2.2,y+h+.2,y+h+3.6,.75,(226,222,204),2) # calavera propia, de planos
-        for e in(-1,1):F.r4(L/2+e*.95-.55,L/2+e*.95+.55,y+h+1.7,y+h+2.9,2,(14,10,18),.8)
-        F.r4(L/2-.25,L/2+.25,y+h+1.05,y+h+1.5,2,(14,10,18),.8)
-        for k in range(5):F.r4(L/2-1.5+k*.62,L/2-1.5+k*.62+.5,y+h+.3,y+h+.85,2,(150,144,128),.8)
-    lod=0
-    for e in(-1,1):en_(F,L/2+e*.95-.28,L/2+e*.95+.28,y+h+2.,y+h+2.55,.84,(255,60,60))
-    cartel(F,L/2,y+4.2,'TREN FANTASMA',NEO[3],u=.24,n=.62,marco=NEO[4])
-    for xm in(L*.3,L*.7):
-        for k in range(8):a,b=np.pi*k/8,np.pi*(k+1)/8;luz3(F.p(xm-2.15*np.cos(a),y+2.1+2.15*np.sin(a),.72),F.p(xm-2.15*np.cos(b),y+2.1+2.15*np.sin(b),.72),.15,NEO[4])
-    muro_h(y-1,y+h+3,R)
-def indianapolis(): # pista ovalada de autos con andén techado
-    global lod
-    p=osm('Indianapolis');c=p.centroid;y=suelo(c.x,c.y)+.15;sect(c.x,c.y);g=p.exterior
-    for lod in(0,1):
-        prisma(list(p.simplify(.3).exterior.coords)[:-1],y-.6,y,hx('55585e'),41);i_=orient(p.buffer(-3.4));nave(p.buffer(-4.6).minimum_rotated_rectangle.buffer(0),y,y+3.,y+4.4,liso(hx('efe9da')),hx('3f7a52'),46) if p.buffer(-4.6).area>6 else None
-    lod=0
-    for s in np.arange(0,g.length,1.6):
-        a,b=g.interpolate(s).coords[0],g.interpolate(min(g.length,s+1.6)).coords[0];cc=PIN[0] if int(s/1.6)%2 else PIN[5];cubo((a[0]+b[0])/2,(a[1]+b[1])/2,np.arctan2(b[1]-a[1],b[0]-a[0]),1.65,.35,y,y+.5,2,cc);luz3((a[0],y+.62,a[1]),(b[0],y+.62,b[1]),.11,NEO[0] if int(s/1.6)%2 else NEO[5])
-    l=p.buffer(-1.8).exterior
-    for k in range(7):
-        s=l.length*k/7;a,b=l.interpolate(s),l.interpolate(s+.5);an=np.arctan2(b.y-a.y,b.x-a.x);cubo(a.x,a.y,an,2.1,1.1,y+.1,y+.5,2,PIN[k%5]);cubo(a.x-np.cos(an)*.3,a.y-np.sin(an)*.3,an,.6,.6,y+.5,y+.95,2,hx('22262c'))
-    muro_h(y-1,y+1.2,p)
 def juegos_():
     global lod
-    barco(-214,-602,1.36);kamikaze(-181.,-575.3,.49);tren_fantasma();indianapolis()
-    sillas(-198.5,-586.6,8.1,0,0,12,PIN[2],PIN[4],6.2,.75);sillas(-126.,-607.,8.,0,0,12,PIN[5],PIN[1],5.4,-.62)
-    sillas(-145.,-748.3,8.,0,0,12,PIN[3],PIN[1],3.4,.55,0);calesita_(-152.3,-729.4,5.9,PIN[5],PIN[2],.42,3.6,10);calesita_(-170.4,-731.,3.6,PIN[3],PIN[1],-.55,2.8,6);calesita_(-190.5,-739.,3.8,PIN[0],PIN[5],.6,2.8,6)
-    disco(-173.2,-600.,6.,PIN[0],PIN[1],.95,8);disco(-128.5,-668.,4.9,PIN[4],PIN[2],1.15)
-    pabellon(osm('Autitos Chocadores'),4.6,7.6,hx('f2e9d2'),hx('6e675c'),5,'cuatro','AUTITOS CHOCADORES',(-1,.6));pabellon(osm('Autitos chocadores'),4.4,5.8,hx('e9eef2'),hx('ecebe6'),46,'nave','PISTA LOCA',(-1,0));pabellon(osm('Mini Scooter'),3.,4.,hx('e8c860'),hx('b9b2a2'),46,'nave',None)
-    # gusano loco: anillo ondulado con el trencito girando encima
-    x,z=-175.5,-746.;y=base_(x,z,7.9,h=.3);sect(x,z);N=28;hg=lambda t:y+1.3+.9*np.sin(2*t)
-    for k in range(N):
-        a,b=2*np.pi*k/N,2*np.pi*(k+1)/N
-        for r in(5.9,7.1):viga((x+r*np.cos(a),hg(a),z+r*np.sin(a)),(x+r*np.cos(b),hg(b),z+r*np.sin(b)),.2,PIN[1])
-        luz3((x+7.35*np.cos(a),hg(a),z+7.35*np.sin(a)),(x+7.35*np.cos(b),hg(b),z+7.35*np.sin(b)),.14,NEO[1] if k%2 else NEO[5])
-        if k%3==0:rev(x+6.5*np.cos(a),z+6.5*np.sin(a),[(.12,y-.3),(.12,hg(a))],PIN[5],4)
-    V=giro((x,y+2.2,z),'y',.7);en_giro()
-    for k in range(7):
-        a=.27*k;X,Z_=6.5*np.cos(a),6.5*np.sin(a);rev(X,Z_,[(.3,-.1),(.95,.25),(.95,.8),(.6,1.1)],PIN[3] if k%2 else PIN[1],8)
-        if k==6:rev(X,Z_,[(.8,1.),(.95,1.5),(.5,2.1),(.05,2.3)],PIN[3],8)
+    juegos26()
+    pabellon(osm('Autitos Chocadores'),4.6,7.6,hx('f2e9d2'),hx('6e675c'),5,'cuatro','AUTITOS CHOCADORES',(-1,.6));pabellon(osm('Autitos chocadores'),4.4,5.8,hx('e9eef2'),hx('ecebe6'),46,'nave','AUTITOS CHOCADORES',(-1,0))
     # boleterías, carpa grande y plaza con toldo tensado
-    for X,Z_,c in((-205.,-612.,0),(-162.,-742.,1),(-163.,-735.5,3),(-175.,-722.5,2),(-186.,-602.,4),(-141.,-717.,0)):
+    for X,Z_,c in((-205.,-612.,0),(-161.5,-740.5,1),(-166.,-727.5,2),(-186.,-602.,4),(-141.,-717.,0)):
         y=suelo(X,Z_);sect(X,Z_)
         for lod in(0,1):cubo(X,Z_,.2,2.3,2.3,y-.2,y+2.5,2,hx('f4efe4'));cuatro(orient(reg(X,Z_,2.1,4,.985)),y+2.5,y+3.9,PIN[c],2);C=Cara((X-1.2,Z_+1.1),(X+1.,Z_+1.5))
         lod=0;anillo3(None,1.75,y+2.55,NEO[c%4],.12,8,X,Z_);muro_h(y-1,y+3,Point(X,Z_).buffer(1.5,quad_segs=2))

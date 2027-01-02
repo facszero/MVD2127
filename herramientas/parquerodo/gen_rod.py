@@ -45,7 +45,7 @@ def tipo(e,h,rn):
     return L[rn.integers(len(L))]
 EXTRA_H=[];FUT=[]
 def fq(a,b,c,e,u,col):FUT.append(((a,b,c,e),u,col))
-lib=open(os.path.join(NUC,'letras.py')).read();exec(compile(lib,'letras.py','exec'));exec(compile(open(AQ+'/hitos_rod.py').read(),'hitos_rod.py','exec'));exec(compile(open(AQ+'/juegos.py').read(),'juegos.py','exec'));exec(compile(open(AQ+'/sudestada.py').read(),'sudestada.py','exec'))
+lib=open(os.path.join(NUC,'letras.py')).read();exec(compile(lib,'letras.py','exec'));exec(compile(open(AQ+'/hitos_rod.py').read(),'hitos_rod.py','exec'));exec(compile(open(AQ+'/juegos.py').read(),'juegos.py','exec'));exec(compile(open(AQ+'/juegos26.py').read(),'juegos26.py','exec'));exec(compile(open(AQ+'/sudestada.py').read(),'sudestada.py','exec'))
 exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'));ARB=[]
 nf=0;ntej=0;FREN=[];MEDI=[]
 for i in I:
