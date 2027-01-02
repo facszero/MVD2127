@@ -6,6 +6,7 @@ import { RUTA as RUTA_CV, GIRO as GIRO_CV, suelo as sueloCV, celdas as celdasCV 
 import { RUTA as RUTA_POC, GIRO as GIRO_POC, suelo as sueloPoc, celdas as celdasPoc } from './poc.js';
 import { RUTA as RUTA_PRA, GIRO as GIRO_PRA, suelo as sueloPra, celdas as celdasPra } from './pra.js';
 import { RUTA as RUTA_TCR, GIRO as GIRO_TCR, suelo as sueloTcr, celdas as celdasTcr } from './tcr.js';
+import { RUTA as RUTA_ROD, GIRO as GIRO_ROD, suelo as sueloRod, celdas as celdasRod } from './rod.js';
 import { RUTA as RUTA_ALTO, ALTO } from './alto.js';
 
 const orilla = d => clamp(d * 0.13, -9, 3.2);          // d = metros tierra adentro
@@ -43,14 +44,12 @@ export const CIRCUITOS = [
     real: 'pra', mapas: ['pra'], medio: [0, 0], exacto: true, hw: 9.5, trafico: 130, palmeras: 0, p: RUTA_PRA, celdas: celdasPra, giro: GIRO_PRA,
     suelo: (x, z) => [sueloPra(x, z), 'ciudad'], altura: () => 10, estilo: 'antiguo', lm: [],
   },
-  {
-    id: 'parque-rodo', nombre: 'Parque Rodó', lema: 'La vuelta a la rueda gigante', colA: '#ffd23d', colB: '#ff5a4d', dif: 2,
-    hitos: ['Rueda gigante', 'Castillito', 'Lago', 'Parque Hotel', 'Playa Ramírez', 'Faro de Punta Carretas'],
-    amb: { cielo: ['#2b3f86', '#f0785a', '#ffcf73'], nubes: '#ff9d7a', cub: 0.55, sol: [-0.75, 0.17, 0.62], solCol: '#ffb066', luz: 3.2, amb: 0.8, niebla: ['#f0a079', 0.00075], noche: 0.5, estrellas: 0.1, expo: 0.95 },
-    p: [[-450, 12, 240], [-200, 12, 245], [80, 12, 245], [330, 14, 225], [560, 20, 240], [700, 24, 130], [670, 30, -40], [500, 34, -130], [330, 28, -70], [170, 22, -60], [30, 20, -160], [-60, 24, -330], [-240, 30, -410], [-420, 28, -320], [-430, 22, -140], [-540, 18, -10], [-690, 14, 50], [-730, 12, 170], [-620, 12, 240]],
-    suelo(x, z) { const p = 95 * Math.exp(-(((x - 660) / 130) ** 2)), i = 345 + p - z, l = Math.hypot(x + 190, (z - 50) * 1.2); if (l < 100) return [l < 88 ? -2 : 1, 'parque']; return [orilla(i * 0.6), i < 75 ? 'arena' : z > -290 && x > -330 && x < 560 ? 'parque' : 'ciudad']; },
-    altura: (x, z, r) => 16 + r * 36, estilo: 'apto', arboles: 520,
-    lm: [['rueda', 190, 160, 0, 1.4], ['montana', 420, 130, 0, 1.1], ['castillito', -70, -150, 0, 1.6], ['parqueHotel', -400, 150, 0, 1.3], ['faro', 660, 330, 0, 1.3], ['calesita', 40, 170, 0, 1.6]],
+  { // barrio real: ver herramientas/parquerodo/
+    id: 'parque-rodo', nombre: 'Parque Rodó', lema: 'De la rueda gigante a la punta del faro', colA: '#ffd23d', colB: '#ff5a4d', dif: 2,
+    hitos: ['Juegos del parque', 'Teatro de Verano', 'Canteras', 'Rambla', 'Faro de Punta Carretas', 'Club de Golf', 'Facultad de Ingeniería', 'Estadio Franzini', 'Lago y Castillito', 'Parque Hotel', 'Playa Ramírez'],
+    amb: { cielo: ['#2b3f86', '#f0785a', '#ffcf73'], nubes: '#ff9d7a', cub: 0.5, sol: [-0.78, 0.2, 0.52], solCol: '#ffb066', luz: 3.1, amb: 0.9, niebla: ['#f0a079', 0.0005], noche: 0.5, estrellas: 0.1, expo: 0.95 },
+    real: 'rod', mapas: ['rod'], medio: [-600, 300], exacto: true, hw: 9.5, trafico: 130, palmeras: 0, p: RUTA_ROD, celdas: celdasRod, giro: GIRO_ROD,
+    suelo: (x, z) => [sueloRod(x, z), 'ciudad'], altura: () => 14, estilo: 'mixto', lm: [],
   },
   { // barrio real: ver herramientas/pocitos/
     id: 'pocitos', nombre: 'Pocitos', lema: 'Rambla, arena y rascacielos', colA: '#29c8ff', colB: '#ffe14d', dif: 2,
@@ -84,6 +83,7 @@ export const LIBRE_POC = { ...CIRCUITOS.find(c => c.id === 'pocitos'), id: 'poci
 const DIA = { cielo: ['#1766c4', '#6fb9ea', '#dff1f7'], nubes: '#ffffff', cub: 0.48, sol: [0.45, 0.72, 0.5], solCol: '#fff4dc', luz: 3.4, amb: 0.95, niebla: ['#bfe0ec', 0.00045], noche: 0.12, estrellas: 0, expo: 0.85 };
 export const LIBRE_PRA = { ...CIRCUITOS.find(c => c.id === 'prado'), id: 'prado-libre', libre: true, nombre: 'El Prado', lema: 'Del Rosedal a Paso Molino, sin apuro', trafico: 150 };
 export const LIBRE_TCR = { ...CIRCUITOS.find(c => c.id === 'tres-cruces'), id: 'tcr-libre', libre: true, nombre: 'Tres Cruces y Parque Batlle', lema: 'De la Terminal a la cancha del Centenario, sin apuro', trafico: 160 };
+export const LIBRE_ROD = { ...CIRCUITOS.find(c => c.id === 'parque-rodo'), id: 'rodo-libre', libre: true, nombre: 'Parque Rodó y el faro', lema: 'Del Castillito a Punta Carretas, sin apuro', trafico: 150 };
 const ALBA = { cielo: ['#3d6db4', '#e3a2a4', '#ffe2b4'], nubes: '#ffd3c4', cub: 0.5, sol: [0.78, 0.2, 0.3], solCol: '#ffd0a0', luz: 2.9, amb: 0.95, niebla: ['#dcb4b0', 0.0007], noche: 0.36, estrellas: 0.05, expo: 0.95 };
 const LILA = LIBRE_POC.amb, LUNA = { ...NOCHE, luz: 0.85, amb: 0.95, niebla: ['#2b3768', 0.0005] };
 export const FRANJAS = { alba: 'Amanecer', dia: 'Día', tarde: 'Atardecer', noche: 'Noche' };
@@ -91,6 +91,7 @@ const HORAS = {
   'centro-libre': { base: 'noche', alba: ALBA, dia: DIA, tarde: LILA, noche: LIBRE.amb },
   'pocitos-libre': { base: 'tarde', alba: ALBA, dia: DIA, tarde: LILA, noche: LUNA },
   'tcr-libre': { base: 'tarde', alba: ALBA, dia: DIA, tarde: LIBRE_TCR.amb, noche: LUNA },
+  'rodo-libre': { base: 'tarde', alba: ALBA, dia: DIA, tarde: LIBRE_ROD.amb, noche: LUNA },
   'prado-libre': { base: 'tarde', alba: { ...ALBA, niebla: ['#d8bdb4', 0.0009] }, dia: { ...DIA, niebla: ['#c9e2e4', 0.0006] }, tarde: LIBRE_PRA.amb, noche: { ...LUNA, niebla: ['#2b3f60', 0.0007] } },
 };
 export const franjaDe = (d, h) => (FRANJAS[h] ? h : HORAS[d.id].base);

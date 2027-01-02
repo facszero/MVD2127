@@ -37,6 +37,7 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 | `js/audio.js` | Sonido sintetizado |
 | `js/poc.js`, `mapa/poc*.json`, `calle/poc.json` | Pocitos y Buceo reales, generados con `herramientas/pocitos/`; el detalle se baja por zonas |
 | `js/pra.js`, `mapa/pra*`, `calle/pra.json` | Prado real completo (parque, Agraciada, Paso Molino, Millán y 19 de Abril) con sus cuatro torres jardín, generado con `herramientas/prado/` a partir del modelo de Fernando |
+| `js/rod.js`, `mapa/rod*.json`, `calle/rod.json` | Parque Rodó y la punta del faro, barrio real. Ver `herramientas/parquerodo/LEEME.md` |
 | `js/alto.js`, `mod/alto.json` | Tres Cruces Alto: terminal flotante sobre Tres Cruces, con su circuito. La plataforma se dibuja por código según las láminas de Fernando; el transbordador y el coche cama son modelos suyos, aligerados con `herramientas/alto/` |
 | `js/ciudad.js`, `js/centro.js`, `mapa/` | Centro real: ciudad modelada por Fernando Cañete a partir de datos LiDAR, trazado y capa 2127 |
 | `js/cv.js`, `mapa/cv*.json`, `calle/cv.json`, `js/calle/barrio.js` | Ciudad Vieja real: fachadas generadas sobre volúmenes medidos. Proceso en `herramientas/barrio/LEEME.md` |
@@ -51,7 +52,7 @@ Los FBX originales no están incluidos por su tamaño.
 
 ## Fuentes de los circuitos Centro y Ciudad Vieja
 
-La maqueta usa datos de la Intendencia de Montevideo (LiDAR 2024, cartografía e información patrimonial) y de la Infraestructura de Datos Espaciales de Uruguay. Tres Cruces usa además el parcelario de la Dirección Nacional de Catastro. Contiene además datos de © OpenStreetMap contributors, disponibles bajo la licencia [ODbL 1.0](https://www.openstreetmap.org/copyright). Es un trabajo derivado, sin aval de esas instituciones. Las torres, terminales y carteles de 2127 son ficticios.
+La maqueta usa datos de la Intendencia de Montevideo (LiDAR 2024, cartografía e información patrimonial) y de la Infraestructura de Datos Espaciales de Uruguay. Tres Cruces y Parque Rodó usan además el parcelario de la Dirección Nacional de Catastro. Contiene además datos de © OpenStreetMap contributors, disponibles bajo la licencia [ODbL 1.0](https://www.openstreetmap.org/copyright). Es un trabajo derivado, sin aval de esas instituciones. Las torres, terminales y carteles de 2127 son ficticios.
 
 ## Marcas y nombres
 
