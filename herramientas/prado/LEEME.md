@@ -25,5 +25,5 @@ Orden: `extraer.py` y `hitos_zip.py` (leen el modelo de Fernando) → `alturas.p
 - Orden: `alturas.py` → `suelo.py` → `hitos_pra.py` → `retiros.py` y `fondo_ide.py` → `gen_pra.py` → `torres_pra.py` → `pack_pra.py`.
 
 ## Carrera por el Parque Viera
-- `traza.py` escribe `traza_base.npy` (trazado por Buschental) y `traza_viera.py` cambia sólo el tramo del estadio y escribe `traza.npy`. Para volver atrás: copiar la base sobre `traza.npy`, sacar `en_viera` y `gala_viera` de `futuro_pra.py`, y repetir `gen_pra.py`, `torres_pra.py` y `pack_pra.py`.
-- Público, gradas flotantes, arcos, anillo y focos: `en_viera` y `gala_viera` en `futuro_pra.py`. Las gradas flotantes no tienen choque (en manejo libre se pasa por debajo).
+- `traza.py` escribe `traza_base.npy` (trazado por Buschental) y `traza_viera.py` cambia sólo el tramo del estadio y escribe `traza.npy`. Para volver atrás: copiar la base sobre `traza.npy`, sacar `en_viera` y `focos_viera` de `futuro_pra.py`, y repetir `gen_pra.py`, `torres_pra.py` y `pack_pra.py`.
+- El estadio va como es, sin capa 2127 (pedido de Fernando): sólo público en las tribunas (`en_viera`) y los focos encendidos (`focos_viera`).
