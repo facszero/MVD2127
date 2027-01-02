@@ -72,7 +72,8 @@ print('lineas de peatones',len(LIN));NOM=[]
 for l,n in zip(ejes,nom):
     if n=='S/D':continue
     for s in np.arange(min(12,l.length/2),l.length,24):p_=l.interpolate(s);NOM.append([round(p_.x),round(p_.y),n])
-NOM+=[[x,z,n] for x,z,n in ((-180,-600,'JUEGOS DEL PARQUE RODÓ'),(-150,-650,'JUEGOS DEL PARQUE RODÓ'),(-170,-720,'JUEGOS DEL PARQUE RODÓ'),(-190,-570,'RUEDA GIGANTE'),(-15,-1106,'CASTILLITO'),(-60,-1010,'LAGO DEL PARQUE RODÓ'),(-90,-980,'LAGO DEL PARQUE RODÓ'),(-450,-920,'EDIFICIO MERCOSUR · PARQUE HOTEL'),(-420,-880,'PARQUE HOTEL'),(-250,-1085,'CASINO PARQUE HOTEL'),(155,-945,'MUSEO NACIONAL DE ARTES VISUALES'),(-40,-658,'ESTADIO LUIS FRANZINI'),(-345,-260,'TEATRO DE VERANO'),(-300,-200,'CANTERAS DEL PARQUE RODÓ'),(-264,-37,'LAGO DE LAS CANTERAS'),(-30,-440,'FACULTAD DE INGENIERÍA'),(0,-360,'FACULTAD DE INGENIERÍA'),(225,-1350,'FACULTAD DE ARQUITECTURA'),(506,1431,'FARO DE PUNTA CARRETAS'),(510,1470,'FARO DE PUNTA CARRETAS'),(530,1400,'FARO DE PUNTA CARRETAS'),(545,1600,'PUNTA BRAVA'),(590,920,'PISTA DE SKATE'),(-117,-886,'MONUMENTO A RODÓ'),(-206,-1155,'FUENTE DE LOS ATLETAS'),(-364,301,'MEMORIAL DEL HOLOCAUSTO'),(-83,-1049,'PABELLÓN DE LA MÚSICA'),(330,-840,'PUENTE SARMIENTO'),(-620,-930,'PLAZA REPÚBLICA ESPAÑOLA'),(279,-818,'CASA VILAMAJÓ'),(150,-9,'CLUB DE GOLF'))]
+NOM+=[[x,z,n] for x,z,n in ((-180,-600,'JUEGOS DEL PARQUE RODÓ'),(-150,-650,'JUEGOS DEL PARQUE RODÓ'),(-170,-720,'JUEGOS DEL PARQUE RODÓ'),(-400,-785,'MUELLE SUDESTADA'),(-470,-745,'MUELLE SUDESTADA'),(-540,-695,'MUELLE SUDESTADA'),(-15,-1106,'CASTILLITO'),(-60,-1010,'LAGO DEL PARQUE RODÓ'),(-90,-980,'LAGO DEL PARQUE RODÓ'),(-450,-920,'EDIFICIO MERCOSUR · PARQUE HOTEL'),(-420,-880,'PARQUE HOTEL'),(-250,-1085,'CASINO PARQUE HOTEL'),(155,-945,'MUSEO NACIONAL DE ARTES VISUALES'),(-40,-658,'ESTADIO LUIS FRANZINI'),(-345,-260,'TEATRO DE VERANO'),(-300,-200,'CANTERAS DEL PARQUE RODÓ'),(-264,-37,'LAGO DE LAS CANTERAS'),(-30,-440,'FACULTAD DE INGENIERÍA'),(0,-360,'FACULTAD DE INGENIERÍA'),(225,-1350,'FACULTAD DE ARQUITECTURA'),(506,1431,'FARO DE PUNTA CARRETAS'),(510,1470,'FARO DE PUNTA CARRETAS'),(530,1400,'FARO DE PUNTA CARRETAS'),(545,1600,'PUNTA BRAVA'),(590,920,'PISTA DE SKATE'),(-117,-886,'MONUMENTO A RODÓ'),(-206,-1155,'FUENTE DE LOS ATLETAS'),(-364,301,'MEMORIAL DEL HOLOCAUSTO'),(-83,-1049,'PABELLÓN DE LA MÚSICA'),(330,-840,'PUENTE SARMIENTO'),(-620,-930,'PLAZA REPÚBLICA ESPAÑOLA'),(279,-818,'CASA VILAMAJÓ'),(150,-9,'CLUB DE GOLF'))]
+NOM+=[[round(sP(u,w_)[0]),round(sP(u,w_)[1]),n] for u,w_,n in [(u,w_,'PARQUE SUDESTADA') for u in range(-110,120,22) for w_ in(-72,0,72)]+[(4,-46,'LA RUEDA DEL TIEMPO'),(66,-50,'AERÓSTATOS'),(-50,40,'LOS PISTONES'),(45,35,'CORRIENTE SUR'),(85,30,'CORRIENTE SUR'),(-118,-60,'EL PAMPERO')]]
 NOM+=[[x,z,'PLAYA RAMÍREZ'] for x in range(-520,-240,40) for z in range(-860,-380,40) if SU['playa'].contains(Point(x,z))]+[[x,z,'PARQUE RODÓ'] for x in range(-260,60,55) for z in range(-1160,-780,55) if SU['pas'].contains(Point(x,z))]+[[x,z,'CLUB DE GOLF'] for x in range(-180,400,70) for z in range(-150,620,70) if SU['pas'].contains(Point(x,z))]
 # salidas: al lado de los juegos, y el camino que va al faro
 def eje_(nn,a,b):
@@ -90,3 +91,18 @@ T1=probar_('',(-236,-618),(50,-1100));T2=probar_('VINOCUR',(560,820),(600,1310))
 TRA=T1+T2;SAL=[4,len(T1)+40];print('salidas',len(T1),len(T2),T1[4:6],T2[40:42])
 PL=LineString([p[:2] for p in PTE_['p']]).buffer(PTE_['w'])
 RUT=[r for r in RUT if not LineString(r+r[:1]).intersects(PL) or not LineString(r+r[:1]).intersection(PL).length>20];LIN=[l for l in LIN if not LineString([l[:2],l[2:]]).intersects(PL)]
+_r=SUO.buffer(-10.5).exterior;T3=[[round(_k.x,1),round(_k.y,1)] for s in np.arange(0,PIERL.length,2) for _k in [PIERL.interpolate(s)]];T3=T3+[[round(sP(u,0)[0],1),round(sP(u,0)[1],1)] for u in range(100,-90,-2)]
+SAL.append(len(TRA)+8);TRA=TRA+T3
+_E=STRtree([Polygon(m[2]).buffer(.7) for m in EXTRA_H])
+def _pe(a,b):
+    l=LineString([a,b])
+    if l.length>12 and not len(_E.query(l,predicate='intersects')):LIN.append([round(k,1) for k in(*a,*b)])
+for u0 in range(-84,100,28):
+    for w_ in(-20,-14,14,20):_pe(sP(u0,w_),sP(u0+24,w_))
+for s in np.arange(4,_r.length-30,34):
+    for d_ in(3.6,17.):
+        g_=SUO.buffer(-d_).exterior;f_=s/_r.length;_pe(g_.interpolate(f_,normalized=True).coords[0],g_.interpolate(f_+24/_r.length,normalized=True).coords[0])
+for s in np.arange(6,PIERL.length-30,34):
+    for o in(-4.3,4.3):
+        a,b=[(lambda k,m:(k.x-(m.y-k.y)/.5*o,k.y+(m.x-k.x)/.5*o))(PIERL.interpolate(t),PIERL.interpolate(t+.5)) for t in(s,s+28)];_pe(a,b)
+print('lineas con el anexo',len(LIN))

@@ -45,7 +45,7 @@ def tipo(e,h,rn):
     return L[rn.integers(len(L))]
 EXTRA_H=[];FUT=[]
 def fq(a,b,c,e,u,col):FUT.append(((a,b,c,e),u,col))
-lib=open(os.path.join(NUC,'letras.py')).read();exec(compile(lib,'letras.py','exec'));exec(compile(open(AQ+'/hitos_rod.py').read(),'hitos_rod.py','exec'));exec(compile(open(AQ+'/juegos.py').read(),'juegos.py','exec'))
+lib=open(os.path.join(NUC,'letras.py')).read();exec(compile(lib,'letras.py','exec'));exec(compile(open(AQ+'/hitos_rod.py').read(),'hitos_rod.py','exec'));exec(compile(open(AQ+'/juegos.py').read(),'juegos.py','exec'));exec(compile(open(AQ+'/sudestada.py').read(),'sudestada.py','exec'))
 exec(compile(open(os.path.join(NUC,'casas.py')).read(),'casas.py','exec'));ARB=[]
 nf=0;ntej=0;FREN=[];MEDI=[]
 for i in I:
@@ -127,7 +127,7 @@ for i in I:
             elif u<.7:cubo(xx,zq,a,rn.uniform(2.2,3.2),rn.uniform(2,2.8),y1,y1+2.3,0,osc(c,.92),41,hx('a9a6a0'))
             else:cubo(xx,zq,a,1,.7,y1,y1+.9,26,(210,210,206))
 lod=0;print('tramos partidos',TR[0]);print('emblemáticos',len(HEC),'de',len(H_),set(H_)-HEC,'tejados',ntej)
-parque();faro_();teatro();franzini();puente_();golf_();skate();costa();juegos_()
+parque();faro_();teatro();franzini();puente_();golf_();skate();costa();juegos_();sudestada()
 lod=0
 # frentes de las casas: en el borde de la manzana, sólo donde atrás hay una casa retirada; se abre en los garajes
 me=STRtree(ENTRADAS);ncer=0;EXC=PER.buffer(-2)
@@ -195,7 +195,7 @@ for x,z,h,co_ in SU['arb']:
     if not PE2.contains(pt):continue
     if h>17 and SU['pas'].contains(pt):n='Eucalipto'
     if any(ENTRADAS[j].distance(pt)<1.7 for j in me.query(pt,predicate='dwithin',distance=2)) or any(np.hypot(x-a,z-b)<1.6 for a,b in tlu[int(x//15),int(z//15)]):continue
-    if not SU['tierra'].contains(pt) or any(SU[k].contains(pt) for k in('roca','grava','playa','green','arena')) or JUE.contains(pt) or muro(x,z,.6) or SU['cal'].contains(pt) and min(SU['ace'].distance(pt),SU['pas'].distance(pt))>.6 or SU['can'].contains(pt) or SU['pis'].contains(pt) or SU['agua'].distance(pt)<2 or any(m_.contains(pt) for m_ in MUE):continue
+    if PIER.distance(pt)<8 or not SU['tierra'].contains(pt) or any(SU[k].contains(pt) for k in('roca','grava','playa','green','arena')) or JUE.contains(pt) or muro(x,z,.6) or SU['cal'].contains(pt) and min(SU['ace'].distance(pt),SU['pas'].distance(pt))>.6 or SU['can'].contains(pt) or SU['pis'].contains(pt) or SU['agua'].distance(pt)<2 or any(m_.contains(pt) for m_ in MUE):continue
     y=suelo(x,z);h=min(max(h,3.2),24.);dc=circ.distance(pt)
     rc_=min(max(h*.24,co_*1.05),h*.46)
     if dc-rc_*1.25<10.9:
@@ -224,7 +224,7 @@ npal=0
 for x,z,h in PALM:
     pt=Point(x,z);dc=circ.distance(pt);h=min(max(h,5.5),13)
     if dc<13.5:h=min(h,alto_pista(pt)-5.4-suelo(x,z))
-    if h<3.2 or muro(x,z,1.2) or JUE.contains(pt) or SU['cal'].contains(pt) or SU['agua'].distance(pt)<1 or any(m_.contains(pt) for m_ in MUE):continue
+    if h<3.2 or PIER.distance(pt)<7 or muro(x,z,1.2) or JUE.contains(pt) or SU['cal'].contains(pt) or SU['agua'].distance(pt)<1 or any(m_.contains(pt) for m_ in MUE):continue
     npal+=1;sec='1v%d_%d'%(int(x//130),int(z//170))
     for lod in(0,1):palmera(x,z,h)
 lod=0;print('arboles',narb,'palmeras',npal)
@@ -250,6 +250,6 @@ for (k,ld),(p,u,c) in sorted(G.items()):
 _t=STRtree([Polygon(w[2]).buffer(.25) for w in CERCOS+PORCHES+EXTRA_H]);_n=len(LIN);LIN=[l for l in LIN if not len(_t.query(LineString([l[:2],l[2:4]]),predicate='intersects'))];print('peatones que pasaban por cercos',_n-len(LIN))
 VV=[]
 for k_,v_ in enumerate(VIV):
-    p,u,c=G.get(('V%d'%k_,0),([],[],[]));VV.append((v_['piv'],v_['tipo'],v_['vel'],v_['rum'],np.array(p,float).reshape(-1,3),np.round(np.clip(np.array(u),0,1).reshape(-1,2)*65535).astype('u2'),np.clip(np.array(c),0,255).astype('u1').reshape(-1,3),v_['neon']))
-pickle.dump(dict(viv=VV,pte=PTE_,out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,sal=SAL,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA_H+CERCOS+PORCHES),open(AQ+'/gen.pkl','wb'))
+    p,u,c=G.get(('V%d'%k_,0),([],[],[]));VV.append((v_['piv'],v_['tipo'],v_['vel'],v_['rum'],np.array(p,float).reshape(-1,3),np.round(np.clip(np.array(u),0,1).reshape(-1,2)*65535).astype('u2'),np.clip(np.array(c),0,255).astype('u1').reshape(-1,3),v_['neon'],v_.get('ex')))
+pickle.dump(dict(viv=VV,vias=VIAS_M,pte=PTE_,out=out,fut=FUT,cart=CART,corn=CORN,holos=HOL,rut=RUT,lin=LIN,nom=NOM,traj=TRA,sal=SAL,muros=[(W[i][0],W[i][1],list(P[i].exterior.coords[:-1])) for i in I if ED[cuer[i][0]]['zona']=='B' or PER.distance(P[i])<3]+EXTRA_H+CERCOS+PORCHES),open(AQ+'/gen.pkl','wb'))
 print('segundos',round(time.time()-T0),'fachadas',nf,'tri LOD0/1',tri,'mallas',len(out),'carteles',len(CART),'rutas',len(RUT),'lineas',len(LIN),dict(stats))

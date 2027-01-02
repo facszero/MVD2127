@@ -37,7 +37,7 @@ Después, abrir http://localhost:8000. Requiere WebGL 2 y conexión a internet, 
 | `js/audio.js` | Sonido sintetizado |
 | `js/poc.js`, `mapa/poc*.json`, `calle/poc.json` | Pocitos y Buceo reales, generados con `herramientas/pocitos/`; el detalle se baja por zonas |
 | `js/pra.js`, `mapa/pra*`, `calle/pra.json` | Prado real completo (parque, Agraciada, Paso Molino, Millán y 19 de Abril) con sus cuatro torres jardín, generado con `herramientas/prado/` a partir del modelo de Fernando |
-| `js/rod.js`, `mapa/rod*.json`, `calle/rod.json` | Parque Rodó y la punta del faro, barrio real. Ver `herramientas/parquerodo/LEEME.md` |
+| `js/rod.js`, `mapa/rod*.json`, `calle/rod.json` | Parque Rodó, la punta del faro y el Parque Sudestada (anexo 2127 en el agua). Ver `herramientas/parquerodo/LEEME.md` |
 | `js/alto.js`, `mod/alto.json` | Tres Cruces Alto: terminal flotante sobre Tres Cruces, con su circuito. La plataforma se dibuja por código según las láminas de Fernando; el transbordador y el coche cama son modelos suyos, aligerados con `herramientas/alto/` |
 | `js/ciudad.js`, `js/centro.js`, `mapa/` | Centro real: ciudad modelada por Fernando Cañete a partir de datos LiDAR, trazado y capa 2127 |
 | `js/cv.js`, `mapa/cv*.json`, `calle/cv.json`, `js/calle/barrio.js` | Ciudad Vieja real: fachadas generadas sobre volúmenes medidos. Proceso en `herramientas/barrio/LEEME.md` |

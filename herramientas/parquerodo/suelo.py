@@ -104,5 +104,12 @@ for i in range(0,NX-8,8):
         k=len(P);P+=[(a,suelo(a,b)-(.45 if Z.intersects(c) else .05),b) for a,b in((x,z),(x+32,z),(x+32,z+32),(x,z+32))];I+=[[k+2,k+1,k],[k+3,k+2,k]]
 sal.append(('fondo',np.array(P),np.array(I),np.tile(np.array([[92,92,98]],'u1'),(len(P),1))))
 arb=[(*[float(v) for v in loc([f['geometry']['coordinates']])[0]],f['properties']['altura'],f['properties']['copa']) for f in capa('ssmm_v_sig_arboles')]
+# Parque Sudestada: la cubierta y el muelle son piso para manejar; sus mallas las dibuja sudestada.py
+for j in range(NZ):
+    for i in range(NX):
+        if gx[j,i]>-340 or gx[j,i]<-800 or gz[j,i]<-835 or gz[j,i]>-420:continue
+        p=Point(gx[j,i],gz[j,i])
+        if SUDP.distance(p)<5:FL[j,i]=SUH
+        elif PIER.distance(p)<5:FL[j,i]=pier_h(p.x,p.y)
 # palmeras de la rambla: copas altas y chicas sobre la vereda
 pickle.dump(dict(FL=FL,g=(X0,Z0,NX,NZ),mallas=sal,pal=[],arb=arb,cal=cal_,ace=make_valid(ace_.union(paseo_)),pas=pas,can=can_,tierra=Z,agua=agua_,AG=AG,pis=ten_,man=man_,playa=playa_,roca=roca_,grava=grava_,green=gre_,arena=are_,paseo=paseo_),open('suelo.pkl','wb'));print('seg',round(time.time()-T0),'tri',sum(len(i) for _,_,i,_ in sal),'arb',len(arb))

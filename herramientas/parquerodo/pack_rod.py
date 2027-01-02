@@ -33,8 +33,9 @@ for n,p,I,c in SU['mallas']:
     cen=p[I].mean(1);s=np.floor(cen[:,0]/520).astype(int)*100+np.floor(cen[:,2]/520).astype(int)
     for q in np.unique(s):poner(3,'v'+n+str(q),0,p,None,c,I[s==q])
 VIV=[]
-for k_,(piv,tp,vel,rum,p,uv,c,neon) in enumerate(D['viv']): # piezas que giran: se guardan alrededor de su eje
-    VIV.append([*[round(float(v),2) for v in (np.array(piv)-OFF)*E],tp,round(vel,3),round(-rum,4)])
+for k_,(piv,tp,vel,rum,p,uv,c,neon,ex) in enumerate(D['viv']): # piezas que giran: se guardan alrededor de su eje
+    if tp=='t':VIV.append([0,0,0,tp,1,0,int(ex[0]),round(float(ex[1])*E,2)])
+    else:VIV.append([*[round(float(v),2) for v in (np.array(piv)-OFF)*E],tp,round(vel,3),round(-rum,4)]+([round(float(ex[0])*E,2),round(float(ex[1]),2)] if ex else []))
     if len(p):poner(18,'V%d'%k_,0,p+OFF,uv,c,(np.arange(len(p)//4)[:,None]*4+[0,1,2,0,2,3]).ravel())
     if neon:p=np.array([f[0] for f in neon],float).reshape(-1,3);poner(19,'V%d'%k_,0,p+OFF,None,np.repeat(np.array([f[1] for f in neon]),4,0),(np.arange(len(p)//4)[:,None]*4+[0,1,2,0,2,3]).ravel())
 CEL={}
@@ -81,14 +82,14 @@ rg=np.random.default_rng(7);H=[]
 for i in range(60,len(S),230):
     for sg in rg.permutation([1,-1]):
         a,b=S[i],S[(i+1)%len(S)];dx,dz=b[0]-a[0],b[2]-a[2];m=np.hypot(dx,dz);x,z=a[0]-dz/m*46*sg,a[2]+dx/m*46*sg
-        if not PER.contains(Point(x,z)) or z>-150:continue # la costa, el golf y el faro van sin hologramas
+        if not PER.contains(Point(x,z)) or z>-150 or SUDP.distance(Point(x,z))<90:continue # la costa, el golf y el faro van sin hologramas
         js=tr.query(Point(x,z),predicate='dwithin',distance=14);top=max([W[j][1] for j in js],default=float(suelo(x,z)));H.append([*g(x,max(top+16,a[1]+20),z),round(float(np.arctan2(dx,dz)+np.pi),3),int(rg.integers(4))]);break
 H+=[[*g(x,y,z),1.2*k,k] for x,z,y,k in D['holos']]
-json.dump({'carteles':[[k,*g(x,y,z),round(s_*E,1),round(ry,3),i] for k,x,y,z,s_,ry,i in D['cart']],'cornisas':[[*g(*k[:3]),*g(*k[3:6]),k[6]] for k in D['corn']],'holos':H},open(OUT+'/mapa/rod2.json','w'),separators=(',',':'))
+json.dump({'carteles':[[k,*g(x,y,z),round(s_*E,1),round(ry,3),i] for k,x,y,z,s_,ry,i in D['cart']],'cornisas':[[*g(*k[:3]),*g(*k[3:6]),k[6]] for k in D['corn']],'holos':H,'vias':[dict(p=[[*g(*k[:3]),*[round(float(a),2) for a in k[3:]]] for k in w['p']],v=[round(float(a)*E,1) for a in w['v']],pausa=int(w['pausa']),espera=w['espera'],vaiven=w['vaiven']) for w in D['vias']]},open(OUT+'/mapa/rod2.json','w'),separators=(',',':'))
 # manejo libre: suelo fino recortado al perímetro
 bx=PER.bounds;i0,i1=int((bx[0]-44-gX)//4),int((bx[2]+44-gX)//4)+1;j0,j1=int((bx[1]-44-gZ)//4),int((bx[3]+44-gZ)//4)+1;FF=FL[j0:j1,i0:i1];fi=dict(x0=gX+4*i0,z0=gZ+4*j0,paso=4,nx=i1-i0,nz=j1-j0)
 TIL={}
-R1=lambda L:[[round(float(x),1),round(float(z),1)] for x,z in L];bor=PER.buffer(-1.2).intersection(SU['tierra'].buffer(-.8)).buffer(-2.).buffer(2.).simplify(.5)
+R1=lambda L:[[round(float(x),1),round(float(z),1)] for x,z in L];bor=PER.buffer(-1.2).intersection(unary_union([SU['tierra'],SUDP,PIERL.buffer(5.6,cap_style='square',join_style=2)]).buffer(-.8)).buffer(-2.).buffer(2.).simplify(.5)
 bor=max(bor.geoms,key=lambda q:q.area) if hasattr(bor,'geoms') else bor;bor=Polygon(bor.exterior).simplify(.6)
-json.dump({'solo':1,'puente':D['pte'],'nombre':'Parque Rodó','vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL.get(n,n)] for a,b_,n in D['nom']],'traj':D['traj'],'salidas':D['sal']},open(OUT+'/calle/rod.json','w'),separators=(',',':'),ensure_ascii=False)
+json.dump({'solo':1,'puente':D['pte'],'nombre':'Parque Rodó','calado':[[*map(lambda k:round(k,1),sP(-60,-10)),*map(lambda k:round(k,1),sP(50,0)),97],[-580,-664,-360,-812,8]],'vuelo':54,'fi':fi,'suelo':base64.b64encode(np.round(FF*100).astype('<i2').tobytes()).decode(),'muros':[[round(float(a),1),round(float(b),1),[[round(x,2),round(z,2)] for x,z in Polygon(c).simplify(.12).exterior.coords[:-1]]] for a,b,c in W],'pol':R1(PER.exterior.coords[:-1]),'borde':R1(bor.exterior.coords[:-1]),'lineas':D['lin'],'rutas':D['rut'],'nombres':[[a,b_,TIL.get(n,n)] for a,b_,n in D['nom']],'traj':D['traj'],'salidas':D['sal']},open(OUT+'/calle/rod.json','w'),separators=(',',':'),ensure_ascii=False)
 print('muros',len(W),'borde',len(bor.exterior.coords),{f:round(os.path.getsize(OUT+'/'+f)/1e6,2) for f in('mapa/rod2.json','calle/rod.json','js/rod.js')},'holos',len(H),'pista',round(L*E))

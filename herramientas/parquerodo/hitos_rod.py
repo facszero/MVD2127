@@ -320,7 +320,7 @@ def costa(): # rocas sueltas en la orilla, murete de la rambla y bordes de los l
         g=g.simplify(.5);n=int(g.length//6)
         for k in range(n):
             a,b=g.interpolate(k*6.).coords[0],g.interpolate(k*6.+(6. if k%14!=7 else 2.)).coords[0];m=Point((a[0]+b[0])/2,(a[1]+b[1])/2)
-            if not rb.contains(m) or not PER.buffer(4).contains(m) or SU['cal'].distance(m)<.8:continue
+            if PIER.distance(m)<6.5 or not rb.contains(m) or not PER.buffer(4).contains(m) or SU['cal'].distance(m)<.8:continue
             sect(m.x,m.y,'1');an=np.arctan2(b[1]-a[1],b[0]-a[0]);y=max(suelo(*a),suelo(*b))
             for lod in(0,1):cubo(m.x,m.y,an,np.hypot(b[0]-a[0],b[1]-a[1]),.45,y-1.4,y+.75,1,hx('d2aa9a'))
             nm+=1;CERCOS.append((y-1.5,y+.75,[(float(u_),float(v_)) for u_,v_ in LineString([a,b]).buffer(.3,cap_style='flat').exterior.coords[:-1]]))

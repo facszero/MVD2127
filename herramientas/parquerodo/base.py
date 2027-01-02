@@ -23,3 +23,13 @@ MDS=lambda:_r('S')
 _z=pickle.load(open(D_+'zona.pkl','rb'));PER=Polygon(loc(_z[0].exterior.coords)).simplify(1.);FON=Polygon(loc(_z[1].exterior.coords))
 TIE=pickle.load(open(D_+'tierra.pkl','rb'));_l=lambda g:Polygon(loc(g.exterior.coords),[loc(h.coords) for h in g.interiors])
 TIE=unary_union([_l(p).buffer(0) for p in (TIE.geoms if hasattr(TIE,'geoms') else [TIE])])
+# Parque Sudestada: marco propio (u a lo largo, v hacia el sur), cubierta y muelle
+SUC=np.array([-640.,-560.]);_g=np.radians(35);SUU=np.array([np.cos(_g),-np.sin(_g)]);SUV=np.array([np.sin(_g),np.cos(_g)]);SUH=-14.9
+def sP(u,v):return tuple(float(k) for k in SUC+SUU*u+SUV*v)
+def sPol(L):return Polygon([sP(u,v) for u,v in L])
+SUO_=LineString([(-45,0),(45,0)]).buffer(85,quad_segs=14);SUO=sPol(SUO_.exterior.coords)
+SUANX=sPol([(-90,-86),(-150,-86),(-150,-34),(-90,-34)]);SUDP=Polygon(unary_union([SUO,SUANX]).exterior)
+PIERL=LineString([(-356.5,-816.),(-480,-745),sP(108,-50)]);PIER=PIERL.buffer(5.2,cap_style='flat',join_style=2)
+def pier_h(x,z): # sube desde la vereda en los primeros 70 m
+    t=np.clip(PIERL.project(Point(x,z))/70,0,1);return -16.9+(SUH+16.9)*t*t*(3-2*t)
+PER=Polygon(unary_union([PER,SUDP,PIERL.buffer(5.2,cap_style='square',join_style=2)]).exterior)

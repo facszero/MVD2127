@@ -45,8 +45,8 @@ export const CIRCUITOS = [
     suelo: (x, z) => [sueloPra(x, z), 'ciudad'], altura: () => 10, estilo: 'antiguo', lm: [],
   },
   { // barrio real: ver herramientas/parquerodo/
-    id: 'parque-rodo', nombre: 'Parque Rodó', lema: 'De la rueda gigante a la punta del faro', colA: '#ffd23d', colB: '#ff5a4d', dif: 2,
-    hitos: ['Juegos del parque', 'Teatro de Verano', 'Canteras', 'Rambla', 'Faro de Punta Carretas', 'Club de Golf', 'Facultad de Ingeniería', 'Estadio Franzini', 'Lago y Castillito', 'Parque Hotel', 'Playa Ramírez'],
+    id: 'parque-rodo', nombre: 'Parque Rodó', lema: 'Del Parque Sudestada a la punta del faro', colA: '#ffd23d', colB: '#ff5a4d', dif: 2,
+    hitos: ['Parque Sudestada', 'La Rueda del Tiempo', 'El Pampero', 'Juegos del parque', 'Teatro de Verano', 'Canteras', 'Rambla', 'Faro de Punta Carretas', 'Club de Golf', 'Facultad de Ingeniería', 'Estadio Franzini', 'Lago y Castillito', 'Parque Hotel', 'Playa Ramírez'],
     amb: { cielo: ['#2b3f86', '#f0785a', '#ffcf73'], nubes: '#ff9d7a', cub: 0.5, sol: [-0.78, 0.2, 0.52], solCol: '#ffb066', luz: 3.1, amb: 0.9, niebla: ['#f0a079', 0.0005], noche: 0.5, estrellas: 0.1, expo: 0.95 },
     real: 'rod', mapas: ['rod'], medio: [-600, 300], exacto: true, hw: 9.5, trafico: 130, palmeras: 0, p: RUTA_ROD, celdas: celdasRod, giro: GIRO_ROD,
     suelo: (x, z) => [sueloRod(x, z), 'ciudad'], altura: () => 14, estilo: 'mixto', lm: [],

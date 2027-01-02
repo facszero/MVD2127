@@ -1,6 +1,6 @@
 # Juegos del Parque Rodó: cada uno en su lugar real (ortofoto IDE), con formas propias, neón fuerte y movimiento.
 NEO=[(255,70,120),(255,205,60),(60,220,255),(120,255,170),(190,110,255),(255,140,50)];PIN=[hx('d8433c'),hx('f2b632'),hx('2f78c4'),hx('3c9c64'),hx('e87aa8'),hx('f4efe4')]
-JUE=unary_union([p for a,b,p in OS_ if b.get('attraction') or b.get('tourism')=='attraction']+[Point(-145,-748).buffer(9),Point(-126,-607).buffer(9.5),Point(-128,-668).buffer(6),Point(-155,-685).buffer(11),Point(-240,-728).buffer(16),_box(-196,-570,-164,-545),Point(-190.5,-739).buffer(5)]).buffer(1.)
+JUE=unary_union([p for a,b,p in OS_ if b.get('attraction') or b.get('tourism')=='attraction']+[Point(-145,-748).buffer(9),Point(-126,-607).buffer(9.5),Point(-128,-668).buffer(6),Point(-155,-685).buffer(11),Point(-240,-728).buffer(16),Point(-190.5,-739).buffer(5)]).buffer(1.)
 cosa=lambda t,r,y:(r*np.cos(t),y,r*np.sin(t))
 def anillo3(L,r,y,c,w=.16,N=24,cx=0.,cz=0.,c2=None):
     for k in range(N):a,b=cosa(2*np.pi*k/N,r,y),cosa(2*np.pi*(k+1)/N,r,y);luz3((a[0]+cx,a[1],a[2]+cz),(b[0]+cx,b[1],b[2]+cz),w,c2 if c2 and k%2 else c,L)
@@ -174,7 +174,6 @@ def indianapolis(): # pista ovalada de autos con andén techado
     muro_h(y-1,y+1.2,p)
 def juegos_():
     global lod
-    rueda_gigante(-180.,-557.5,19.,.2)
     barco(-214,-602,1.36);kamikaze(-181.,-575.3,.49);tren_fantasma();indianapolis()
     sillas(-198.5,-586.6,8.1,0,0,12,PIN[2],PIN[4],6.2,.75);sillas(-126.,-607.,8.,0,0,12,PIN[5],PIN[1],5.4,-.62)
     sillas(-145.,-748.3,8.,0,0,12,PIN[3],PIN[1],3.4,.55,0);calesita_(-152.3,-729.4,5.9,PIN[5],PIN[2],.42,3.6,10);calesita_(-170.4,-731.,3.6,PIN[3],PIN[1],-.55,2.8,6);calesita_(-190.5,-739.,3.8,PIN[0],PIN[5],.6,2.8,6)

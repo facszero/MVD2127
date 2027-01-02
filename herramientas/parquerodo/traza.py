@@ -23,7 +23,7 @@ for it in range(25): # se centra en la calle donde las fachadas aprietan
         w=libre(i)
         if min(w)>1 and min(w)<AN+1.5 and sum(w)>15:d[i]=(w[0]-w[1])/2
     d=gf(np.clip(d,-3,3),8,mode='wrap');Q=Q+N*d[:,None]*.7
-ALT=[b[0] for b in BO if b[1]-suelo(*b[0].representative_point().coords[0])>16]+[Point(512.5,1433.6).buffer(6),Point(-180,-557.5).buffer(21)]
+ALT=[b[0] for b in BO if b[1]-suelo(*b[0].representative_point().coords[0])>16]+[Point(512.5,1433.6).buffer(6)]
 for it in range(40): # los edificios altos se esquivan, no se saltan
     t=np.roll(Q,-4,0)-np.roll(Q,4,0);t/=np.hypot(*t.T)[:,None];N=np.stack([-t[:,1],t[:,0]],1);d=np.zeros(n)
     for i in range(n):

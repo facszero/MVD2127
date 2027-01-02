@@ -17,4 +17,14 @@ Se arma sin los servidores de la Intendencia, igual que Tres Cruces. Datos en la
 
 Hojas de la IDE en `fuentes_ide.txt`. Usa las piezas comunes de `herramientas/barrio/` (variable `NUCLEO`).
 
-Límites: la rueda gigante no figura en la ortofoto (2017-2018) y va en el estacionamiento junto a los juegos; los juegos tienen forma propia; la pista de skate estaba en obra en el vuelo, sus rampas son supuestas; las especies de árboles son supuestas; 164 volúmenes del fondo son estimados.
+Límites: los juegos tienen forma propia; la pista de skate estaba en obra en el vuelo, sus rampas son supuestas; las especies de árboles son supuestas; 164 volúmenes del fondo son estimados.
+
+## Parque Sudestada (anexo 2127)
+
+Parque flotante inventado, frente a la playa Ramírez: óvalo de 260 x 170 m con el centro a unos 290 m de la arena, unido por un muelle de 240 m. Diseño propio en `sudestada.py`, inspirado en láminas de Fernando. Coordenadas (u, v, h) sobre la cubierta con `sP` y `S3` (`base.py`).
+
+- La Rueda del Tiempo (cuadrantes con la hora del equipo), Aeróstatos, Los Pistones, Corriente Sur, El Pampero y el tranvía del muelle.
+- La carrera entra por el muelle, cruza el parque y sale por dentro del rulo de El Pampero. La traza está en `planta.json` y `traza.py`.
+- Las piezas móviles van en `vivos` de `mapa/rod2.json`: `t` sigue un recorrido de `vias`, `s` sube y baja, `h` son agujas de reloj.
+- `bash todo.sh x 3` rehace edificios y anexo; con `s` rehace también el suelo.
+- Medido en calidad de celular: 833 mil triángulos como máximo.
