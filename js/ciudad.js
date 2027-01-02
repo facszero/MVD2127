@@ -23,11 +23,12 @@ export async function prepararCiudad(def) {
 }
 async function prepararMapa(m) {
   const b = 'mapa/' + m, [J, X] = await Promise.all([bajar(b + '.json', r => r.json()), bajar(b + '2.json', r => r.json())]);
-  datos.set(m, { meta: J.meta, vivos: J.vivos, D: await inflar(J.b), X, det: (J.det || []).map(([u, x, z, X, Z, m]) => ({ u: b + u + '.json', caja: [x, z, X, Z], m, k: m ? u.slice(1, -1) : u.slice(1) })) });
+  datos.set(m, { meta: J.meta, vivos: J.vivos, D: await inflar(J.b), X, det: (J.det || []).map(([u, x, z, X, Z, m, P]) => ({ u: b + (P || u) + '.json', en: P && u, caja: [x, z, X, Z], m, k: m ? u.slice(1, -1) : u.slice(1) })) });
 }
 async function inflar(b) { const z = Uint8Array.from(atob(b), c => c.charCodeAt(0)); return new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 // detalle fino por zonas: se baja al acercarse y queda comprimido en memoria sólo como datos; cada malla se arma recién cuando hace falta
-const traer = d => (d.p ||= bajar(d.u, x => x.json()).then(async J => { const D = await inflar(J.b); let k = 0; d.S = new Map(J.meta.map(m => { const o = [m[0] + m[1], { D, m, k }]; k += m[3] * (9 + (m[7] ? 4 : 0)) + m[4] * 3; return o; })); }).catch(e => { console.warn(e); d.p = null; d.no = performance.now() + 8000; }));
+const paq = new Map(), paquete = u => { let p = paq.get(u); if (!p) { paq.set(u, p = bajar(u, x => x.json())); p.catch(() => paq.delete(u)); setTimeout(() => paq.delete(u), 20000); } return p; }; // varias zonas vecinas en un archivo
+const traer = d => (d.p ||= (d.en ? paquete(d.u).then(J => J[d.en]) : bajar(d.u, x => x.json())).then(async J => { const D = await inflar(J.b); let k = 0; d.S = new Map(J.meta.map(m => { const o = [m[0] + m[1], { D, m, k }]; k += m[3] * (9 + (m[7] ? 4 : 0)) + m[4] * 3; return o; })); }).catch(e => { console.warn(e); d.p = null; d.no = performance.now() + 8000; }));
 
 function* mallas({ meta, D, k0 = 0 }) {
   let k = k0; const u16 = (n, c) => { const o = new Uint16Array(n * c), a = k, b = k + n * c; k += 2 * n * c; for (let j = 0, q = 0; j < c; j++) { let p = 0; for (let i = 0; i < n; i++, q++) { const z = D[a + q] | (D[b + q] << 8); p = (p + ((z >> 1) ^ -(z & 1))) & 65535; o[i * c + j] = p; } } return o; };
